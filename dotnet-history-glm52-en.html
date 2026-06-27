@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C# and .NET: Evolution from .NET Core 3.0 to .NET 10</title>
+<meta name="author" content="Alex Erygin">
+<meta name="description" content="A complete reference of new features in C# (8–14) and .NET (Core 3.0 — .NET 10) with code examples and practical recommendations.">
+<meta property="og:title" content="C# and .NET: Language and Platform Evolution">
+<meta property="og:description" content="A complete reference of new features in C# 8–14 and .NET Core 3.0 — .NET 10 with code examples and practical recommendations.">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@alex_erygin">
+<meta name="twitter:title" content="C# and .NET: Language and Platform Evolution">
+<meta name="twitter:description" content="A complete reference of new features in C# 8–14 and .NET Core 3.0 — .NET 10 with code examples and practical recommendations.">
+<link rel="canonical" href="https://alex-erygin.github.io/dotnet-history/en/">
+<style>
+:root {
+  --bg-base: #1e1e2e;
+  --bg-surface: #313244;
+  --bg-sidebar: #181825;
+  --bg-code: #11111b;
+  --text-main: #cdd6f4;
+  --text-dim: #a6adc8;
+  --text-mute: #6c7086;
+  --accent: #89b4fa;
+  --accent-2: #f5c2e7;
+  --green: #a6e3a1;
+  --yellow: #f9e2af;
+  --peach: #fab387;
+  --red: #f38ba8;
+  --mauve: #cba6f7;
+  --teal: #94e2d5;
+  --kw: #cba6f7;
+  --type: #f9e2af;
+  --str: #a6e3a1;
+  --num: #fab387;
+  --com: #6c7086;
+  --meth: #89b4fa;
+  --attr: #f9e2af;
+  --border: #45475a;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg-base);
+  color: var(--text-main);
+  line-height: 1.7;
+  font-size: 15px;
+}
+aside.sidebar {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: 290px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 1.5rem 0;
+  z-index: 100;
+}
+aside.sidebar h2 {
+  font-size: 1rem;
+  color: var(--accent);
+  padding: 0 1.25rem;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+aside.sidebar a {
+  display: block;
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 0.3rem 1.25rem;
+  font-size: 0.82rem;
+  transition: all 0.15s;
+  border-left: 3px solid transparent;
+}
+aside.sidebar a:hover {
+  color: var(--accent);
+  background: rgba(137,180,250,0.08);
+  border-left-color: var(--accent);
+}
+aside.sidebar a.sub {
+  padding-left: 2.2rem;
+  font-size: 0.78rem;
+  color: var(--text-mute);
+}
+aside.sidebar .nav-group { margin-bottom: 0.8rem; }
+aside.sidebar .nav-group-title {
+  padding: 0.5rem 1.25rem 0.2rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-mute);
+  font-weight: 700;
+}
+main {
+  margin-left: 290px;
+  max-width: 820px;
+  padding: 3rem 3rem 5rem;
+}
+.hero {
+  background: linear-gradient(135deg, #1e1e2e 0%, #313244 100%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2.5rem;
+  margin-bottom: 2.5rem;
+}
+.hero h1 { font-size: 2rem; color: var(--text-main); margin-bottom: 0.5rem; }
+.hero .subtitle { color: var(--text-dim); font-size: 1.05rem; margin-bottom: 1rem; }
+.hero .meta { display: flex; gap: 1rem; flex-wrap: wrap; }
+.hero .meta span {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+}
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  vertical-align: middle;
+}
+.badge-lts { background: rgba(166,227,161,0.15); color: var(--green); border: 1px solid rgba(166,227,161,0.3); }
+.badge-sts { background: rgba(249,226,175,0.15); color: var(--yellow); border: 1px solid rgba(249,226,175,0.3); }
+.badge-pre { background: rgba(245,194,231,0.15); color: var(--accent-2); border: 1px solid rgba(245,194,231,0.3); }
+h2.section-title {
+  font-size: 1.7rem;
+  color: var(--accent);
+  margin: 3rem 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--border);
+}
+h3.version-header { font-size: 1.4rem; color: var(--text-main); margin: 2.5rem 0 1rem; }
+.version-meta { color: var(--text-mute); font-size: 0.88rem; margin-bottom: 1.5rem; }
+table.version-table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: 0.85rem; }
+table.version-table th {
+  background: var(--bg-surface);
+  color: var(--accent);
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+table.version-table td { padding: 0.55rem 0.8rem; border: 1px solid var(--border); color: var(--text-dim); }
+table.version-table tr:hover td { background: rgba(137,180,250,0.05); }
+article.feature {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+article.feature > header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.8rem; }
+article.feature > header .tag {
+  background: var(--bg-code);
+  color: var(--teal);
+  font-size: 0.72rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-family: monospace;
+}
+article.feature h4 { font-size: 1.1rem; color: var(--text-main); }
+article.feature p { margin-bottom: 0.6rem; }
+article.feature .label { font-weight: 700; color: var(--accent); }
+div.callout { border-radius: 6px; padding: 0.7rem 1rem; margin: 0.8rem 0; font-size: 0.88rem; }
+div.why { background: rgba(166,227,161,0.08); border-left: 3px solid var(--green); }
+div.how { background: rgba(137,180,250,0.08); border-left: 3px solid var(--accent); }
+div.warn { background: rgba(243,139,168,0.08); border-left: 3px solid var(--red); }
+pre {
+  background: var(--bg-code) !important;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 0.8rem 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+code { font-family: "Cascadia Code", Consolas, "JetBrains Mono", monospace; }
+p > code, li > code {
+  background: var(--bg-code);
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.85em;
+  color: var(--peach);
+}
+.tok-kw { color: var(--kw); font-weight: 500; }
+.tok-type { color: var(--type); }
+.tok-str { color: var(--str); }
+.tok-num { color: var(--num); }
+.tok-com { color: var(--com); font-style: italic; }
+.tok-meth { color: var(--meth); }
+.tok-attr { color: var(--attr); }
+.adopt-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--green);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin: 1rem 0;
+}
+.adopt-card h4 { color: var(--green); margin-bottom: 0.5rem; }
+.sources ul { list-style: none; padding-left: 0; }
+.sources li { padding: 0.4rem 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+.sources a { color: var(--accent); text-decoration: none; }
+.sources a:hover { text-decoration: underline; }
+footer { margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border); color: var(--text-mute); font-size: 0.82rem; }
+.cheat-table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.82rem; }
+.cheat-table th { background: var(--bg-surface); color: var(--accent); padding: 0.5rem; border: 1px solid var(--border); text-align: left; }
+.cheat-table td { padding: 0.5rem; border: 1px solid var(--border); color: var(--text-dim); }
+@media (max-width: 900px) {
+  aside.sidebar { display: none; }
+  main { margin-left: 0; padding: 1.5rem; }
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <h2>Navigation</h2>
+  <div class="nav-group">
+    <div class="nav-group-title">Introduction</div>
+    <a href="#intro">Overview</a>
+    <a href="#version-map">Version Map</a>
+    <a href="#adopt-first">What to Adopt First</a>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">C# by Version</div>
+    <a href="#csharp8">C# 8 (.NET Core 3)</a>
+    <a href="#csharp9">C# 9 (.NET 5)</a>
+    <a href="#csharp10">C# 10 (.NET 6)</a>
+    <a href="#csharp11">C# 11 (.NET 7)</a>
+    <a href="#csharp12">C# 12 (.NET 8)</a>
+    <a href="#csharp13">C# 13 (.NET 9)</a>
+    <a href="#csharp14">C# 14 (.NET 10)</a>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">.NET by Version</div>
+    <a href="#netcore3">.NET Core 3.0/3.1</a>
+    <a href="#net5">.NET 5</a>
+    <a href="#net6">.NET 6</a>
+    <a href="#net7">.NET 7</a>
+    <a href="#net8">.NET 8</a>
+    <a href="#net9">.NET 9</a>
+    <a href="#net10">.NET 10</a>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title">Practice</div>
+    <a href="#migration">Migration Plan</a>
+    <a href="#cheatsheet">Cheatsheet</a>
+    <a href="#sources">Sources</a>
+  </div>
+</aside>
+<main>
+<section class="hero" id="intro">
+  <h1>C# and .NET: Language and Platform Evolution</h1>
+  <p class="subtitle">From .NET Core 3.0 to .NET 10 — a complete reference of new features with code examples and practical recommendations</p>
+  <div class="meta">
+    <span>C# 8 to 14</span>
+    <span>.NET Core 3 to .NET 10</span>
+    <span>2019 — 2025</span>
+    <span>Updated: June 2026</span>
+  </div>
+</section>
+
+<section id="version-map">
+<h2 class="section-title">Version Map</h2>
+<table class="version-table">
+<thead>
+<tr><th>Platform</th><th>C#</th><th>Year</th><th>Support</th><th>Key Idea</th></tr>
+</thead>
+<tbody>
+<tr><td>.NET Core 3.0</td><td>8.0</td><td>2019</td><td><span class="badge badge-sts">STS</span></td><td>Desktop returns to Core; nullable reference types</td></tr>
+<tr><td>.NET Core 3.1</td><td>8.0</td><td>2019</td><td><span class="badge badge-lts">LTS</span></td><td>Stabilization; 3-year LTS</td></tr>
+<tr><td>.NET 5</td><td>9.0</td><td>2020</td><td><span class="badge badge-sts">STS</span></td><td>Unification of .NET Framework and Core; records</td></tr>
+<tr><td>.NET 6</td><td>10.0</td><td>2021</td><td><span class="badge badge-lts">LTS</span></td><td>Minimal APIs; Hot Reload; DateOnly/TimeOnly</td></tr>
+<tr><td>.NET 7</td><td>11.0</td><td>2022</td><td><span class="badge badge-sts">STS</span></td><td>Generic math; containers; GeneratedRegex</td></tr>
+<tr><td>.NET 8</td><td>12.0</td><td>2023</td><td><span class="badge badge-lts">LTS</span></td><td>Native AOT; primary constructors; keyed services</td></tr>
+<tr><td>.NET 9</td><td>13.0</td><td>2024</td><td><span class="badge badge-sts">STS</span></td><td>HybridCache; AI building blocks; params collections</td></tr>
+<tr><td>.NET 10</td><td>14.0</td><td>2025</td><td><span class="badge badge-lts">LTS</span></td><td>Extension members; field keyword; LTS release</td></tr>
+</tbody>
+</table>
+<p style="color:var(--text-mute);font-size:0.85rem;">LTS = Long-Term Support (3 years). STS = Standard Term Support (18 months). C# 15 and .NET 11 are in preview, expected November 2026.</p>
+</section>
+
+<section id="adopt-first">
+<h2 class="section-title">What to Adopt First</h2>
+<p>If you are moving from .NET Framework or .NET Core 3.1, here are the features that give the biggest impact with minimal effort:</p>
+<div class="adopt-card">
+  <h4>1. Nullable Reference Types (C# 8)</h4>
+  <p>Enable nullability warnings — this immediately surfaces potential NullReferenceExceptions. Basic code hygiene.</p>
+</div>
+<div class="adopt-card">
+  <h4>2. Records + Pattern Matching (C# 9–11)</h4>
+  <p>Records for DTOs and value objects. Pattern matching for complex conditions. Code becomes dramatically shorter and more expressive.</p>
+</div>
+<div class="adopt-card">
+  <h4>3. File-scoped Namespaces + Global Usings (C# 10)</h4>
+  <p>Minimal changes — maximum readability impact. Every file is 2–3 lines shorter with less noise.</p>
+</div>
+<div class="adopt-card">
+  <h4>4. Collection Expressions + Primary Constructors (C# 12)</h4>
+  <p>Modern syntax for collection initialization and constructors. Cleaner code without losing functionality.</p>
+</div>
+<div class="adopt-card">
+  <h4>5. System.Text.Json (since .NET Core 3.0)</h4>
+  <p>Replace Newtonsoft.Json in new projects. Faster, fewer dependencies, built-in AOT compatibility.</p>
+</div>
+</section>
+
+<!-- ==================== C# 8 ==================== -->
+<section id="csharp8">
+<h2 class="section-title">C# 8.0 — .NET Core 3.x</h2>
+<p class="version-meta"><span class="badge badge-lts">LTS</span> Released: September 2019 (.NET Core 3.0), December 2019 (.NET Core 3.1). First C# version not supported on .NET Framework.</p>
+
+<article class="feature">
+  <header><span class="tag">safety</span><h4>Nullable Reference Types</h4></header>
+  <p><span class="label">What it is.</span> The compiler starts tracking whether a reference type can be <code>null</code>. By default, all reference types are <strong>non-nullable</strong>. To allow null, you must explicitly use <code>?</code>.</p>
+<pre><code class="language-csharp">// C# 7 — any string can be null, compiler is silent
+string name = null; // no warnings at all
+
+// C# 8 with NRT enabled
+string name = null;       // warning: Cannot convert null to non-nullable
+string? name = null;      // OK — explicitly declared as nullable
+
+void Greet(string? name)
+{
+    Console.WriteLine(name.Length); // warning: possible null
+    if (name is not null)
+        Console.WriteLine(name.Length); // OK — compiler knows
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Catches NullReferenceException at compile time, not in production. Code is self-documenting: method signatures show what can be null.</div>
+  <div class="how"><span class="label">How to use.</span> Enable in <code>.csproj</code>: <code>&lt;Nullable&gt;enable&lt;/Nullable&gt;</code>. Adopt gradually — for new files or entire projects.</div>
+  <div class="warn"><span class="label">Caution.</span> Enabling on an existing project will produce dozens of warnings. Use <code>#nullable enable</code> for individual files. NRT is not a runtime check — it's compile-time analysis only.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">async</span><h4>Async Streams (IAsyncEnumerable&lt;T&gt;)</h4></header>
+  <p><span class="label">What it is.</span> An asynchronous version of <code>IEnumerable&lt;T&gt;</code>. Lets you enumerate data as it arrives, without waiting for the entire collection.</p>
+<pre><code class="language-csharp">// Async generator — yields elements as they become available
+async IAsyncEnumerable&lt;string&gt; ReadLinesAsync(string path, CancellationToken ct = default)
+{
+    await using var reader = new StreamReader(path);
+    while (await reader.ReadLineAsync(ct) is string line)
+    {
+        yield return line;
+    }
+}
+
+// Consumption
+await foreach (var line in ReadLinesAsync("log.txt"))
+{
+    Console.WriteLine(line);
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Process data streams (logs, WebSocket, database) without buffering everything into memory. Natural async without <code>Task&lt;List&lt;T&gt;&gt;</code>.</div>
+  <div class="how"><span class="label">How to use.</span> Return <code>IAsyncEnumerable&lt;T&gt;</code> from methods with <code>yield return</code>. Consume via <code>await foreach</code>.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">pattern</span><h4>Switch Expressions and Pattern Matching</h4></header>
+  <p><span class="label">What it is.</span> <code>switch</code> becomes an expression (returns a value). Property patterns, tuple patterns, and positional patterns are added.</p>
+<pre><code class="language-csharp">// Old switch — verbose
+string GetLabelOld(Weather w)
+{
+    switch (w)
+    {
+        case Weather.Sunny: return "Sunny";
+        case Weather.Rain: return "Rain";
+        default: return "Unknown";
+    }
+}
+
+// Switch expression — concise
+string GetLabel(Weather w) => w switch
+{
+    Weather.Sunny => "Sunny",
+    Weather.Rain  => "Rain",
+    _ => "Unknown"
+};
+
+// Property pattern
+decimal CalculateDiscount(Customer c) => c switch
+{
+    { IsVip: true, Years: > 5 } => 0.20m,
+    { IsVip: true }              => 0.10m,
+    { Years: > 10 }              => 0.05m,
+    _                            => 0m
+};
+
+// Tuple pattern
+string Classify(int x, int y) => (x, y) switch
+{
+    (0, 0) => "Origin",
+    (0, _) => "On Y axis",
+    (_, 0) => "On X axis",
+    _      => "Off axes"
+};
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Complex conditional logic is 2–3x shorter. The compiler checks pattern completeness.</div>
+  <div class="how"><span class="label">How to use.</span> Replace <code>if-else if</code> cascades with switch expressions. Especially useful for mapping logic (enum to string, DTO to domain).</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Indices and Ranges</h4></header>
+  <p><span class="label">What it is.</span> Syntax for accessing elements from the end (<code>^</code>) and slicing arrays (<code>..</code>).</p>
+<pre><code class="language-csharp">string[] words = { "alpha", "beta", "gamma", "delta", "epsilon" };
+
+// Index from end
+string last = words[^1];       // "epsilon"
+string secondLast = words[^2]; // "delta"
+
+// Range — array slice
+string[] middle = words[1..4];   // beta, gamma, delta
+string[] first3 = words[..3];    // alpha, beta, gamma
+string[] last2  = words[^2..];   // delta, epsilon
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Eliminates <code>array.Length - 1</code> and manual <code>Array.Copy</code>.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Using Declarations and await using</h4></header>
+  <p><span class="label">What it is.</span> <code>using</code> without braces — the resource is disposed at the end of the current scope.</p>
+<pre><code class="language-csharp">// Old syntax — requires a block
+using (var stream = new FileStream("data.bin", FileMode.Open))
+{
+    // reading
+} // stream.Dispose() here
+
+// New syntax — no block
+using var stream = new FileStream("data.bin", FileMode.Open);
+// reading
+// stream.Dispose() — at end of method/scope
+
+// For IAsyncDisposable
+await using var response = await httpClient.SendAsync(request);
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Less indentation. Cleaner code — no extra nesting level.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Null-coalescing Assignment (??=)</h4></header>
+  <p><span class="label">What it is.</span> The <code>??=</code> operator assigns a value only if the left operand is null.</p>
+<pre><code class="language-csharp">// Before
+if (list == null) list = new List&lt;int&gt;();
+
+// After
+list ??= new List&lt;int&gt;();
+
+// Lazy initialization
+private List&lt;string&gt; _items;
+public List&lt;string&gt; Items => _items ??= new();
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Concise lazy initialization without if.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">interface</span><h4>Default Interface Methods (DIM)</h4></header>
+  <p><span class="label">What it is.</span> Interfaces can contain default method implementations. Adding a new method to an interface no longer breaks existing implementations.</p>
+<pre><code class="language-csharp">interface ILogger
+{
+    void Log(string message);
+
+    // Default method — no implementation required in classes
+    void LogError(string message) => Log($"[ERROR] {message}");
+    void LogWarning(string message) => Log($"[WARN] {message}");
+}
+
+class ConsoleLogger : ILogger
+{
+    public void Log(string message) => Console.WriteLine(message);
+    // LogError and LogWarning — not required to implement
+}
+
+var logger = new ConsoleLogger();
+logger.LogError("Something went wrong"); // Calls the interface method
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Safe interface evolution in libraries. Add a method — old code doesn't break.</div>
+  <div class="warn"><span class="label">Caution.</span> DIM is not visible through a class reference — only through the interface. Multiple inheritance of implementation can lead to diamond conflicts.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Static Local Functions and Readonly Struct Members</h4></header>
+  <p><strong>Static local functions</strong> — local functions that cannot capture variables from the enclosing scope, preventing unexpected closures:</p>
+<pre><code class="language-csharp">int Multiply(int a, int b)
+{
+    int factor = 10;
+    // Static local function — cannot capture factor
+    static int Scale(int x, int y) => x * y;
+    return Scale(a, b) * factor;
+}
+</code></pre>
+  <p><strong>Readonly struct members</strong> — individual methods can be marked <code>readonly</code> without the entire struct:</p>
+<pre><code class="language-csharp">struct Point
+{
+    public double X { get; set; }
+    public double Y { get; set; }
+
+    // Compiler won't make a defensive copy when called
+    public readonly double Distance => Math.Sqrt(X * X + Y * Y);
+}
+</code></pre>
+</article>
+</section>
+
+<!-- ==================== C# 9 ==================== -->
+<section id="csharp9">
+<h2 class="section-title">C# 9.0 — .NET 5</h2>
+<p class="version-meta"><span class="badge badge-sts">STS</span> Released: November 2020. .NET 5 — first release of the unified platform (no "Core" in the name).</p>
+
+<article class="feature">
+  <header><span class="tag">data</span><h4>Records</h4></header>
+  <p><span class="label">What it is.</span> A reference type with built-in value semantics: auto-generated <code>Equals</code>, <code>GetHashCode</code>, <code>ToString</code>, <code>==</code>, <code>!=</code>, and a <code>with</code> method for creating copies with modifications.</p>
+<pre><code class="language-csharp">// Record — one line instead of 50 lines of boilerplate
+public record Person(string FirstName, string LastName, int Age);
+
+var p1 = new Person("John", "Doe", 30);
+var p2 = new Person("John", "Doe", 30);
+
+Console.WriteLine(p1 == p2);    // True — value equality
+Console.WriteLine(p1.ToString()); // Person { FirstName = John, ... }
+
+// Create a copy with one field changed
+var older = p1 with { Age = 31 };
+
+// Record inheritance
+public record Teacher(string FirstName, string LastName, int Age, string Subject)
+    : Person(FirstName, LastName, Age);
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Perfect for DTOs, value objects, immutable models. Value equality out of the box. Deconstruction via positional pattern.</div>
+  <div class="how"><span class="label">How to use.</span> <code>public record X(Type Prop)</code> — for immutable DTOs. You can add methods and extra logic. C# 10 added <code>record struct</code>.</div>
+  <div class="warn"><span class="label">Caution.</span> Records are reference types (before C# 10). <code>with</code> creates a shallow copy. If a record contains mutable fields, value equality may surprise you.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Init-only Setters</h4></header>
+  <p><span class="label">What it is.</span> Properties can be set only during object initialization, not afterwards.</p>
+<pre><code class="language-csharp">public class Configuration
+{
+    public string Host { get; init; }
+    public int Port { get; init; }
+    public bool UseSsl { get; init; }
+}
+
+var config = new Configuration { Host = "localhost", Port = 443 };
+// config.Host = "remote"; // Compile error — init-only
+
+// Works with object initializers
+var cfg = new Configuration { Host = "db", Port = 5432, UseSsl = true };
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Immutability without constructors with 10 parameters. Ideal for DTOs and configuration, especially JSON deserialization.</div>
+  <div class="how"><span class="label">How to use.</span> Replace <code>set</code> with <code>init</code> on properties that should not change after creation.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Top-level Statements</h4></header>
+  <p><span class="label">What it is.</span> A C# program can be a single line — no <code>class Program</code> and <code>static void Main</code>.</p>
+<pre><code class="language-csharp">// The entire Program.cs file:
+using System;
+
+Console.WriteLine("Hello, World!");
+
+// Under the hood, the compiler generates a Program class with a Main method
+// You can use args, await, return
+if (args.Length > 0)
+    Console.WriteLine($"Args: {string.Join(", ", args)}");
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Perfect for utilities, scripts, demos, entry-point files. Less noise — more substance. New project Program.cs files now look like this.</div>
+  <div class="how"><span class="label">How to use.</span> Available in one file per project. The compiler auto-generates the <code>Program</code> class and <code>Main</code>.</div>
+  <div class="warn"><span class="label">Caution.</span> Only one file in a project can contain top-level statements. Don't overuse — all logic in one file quickly becomes unreadable.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Target-typed new</h4></header>
+  <p><span class="label">What it is.</span> The compiler infers the type being created from the left-hand side. No need to repeat the type name twice.</p>
+<pre><code class="language-csharp">// Before
+Dictionary&lt;string, List&lt;int&gt;&gt; map = new Dictionary&lt;string, List&lt;int&gt;&gt;();
+List&lt;Person&gt; people = new List&lt;Person&gt;();
+
+// After
+Dictionary&lt;string, List&lt;int&gt;&gt; map = new();
+List&lt;Person&gt; people = new();
+
+// In method parameters
+void Process(List&lt;Order&gt; orders) { ... }
+Process(new()); // Creates List&lt;Order&gt;
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Less noise, especially with complex generic types. Code reads easier.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">pattern</span><h4>Relational and Logical Patterns</h4></header>
+  <p><span class="label">What it is.</span> Pattern matching is extended with comparison operators (<code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>) and logical operators (<code>and</code>, <code>or</code>, <code>not</code>).</p>
+<pre><code class="language-csharp">string ClassifyAge(int age) => age switch
+{
+    < 0     => "Invalid",
+    < 13    => "Child",
+    < 18    => "Teenager",
+    < 65    => "Adult",
+    >= 65   => "Senior",
+};
+
+// Logical patterns
+bool IsValid(string? s) => s is not null and { Length: > 0 };
+
+// Combined pattern
+string Check(int n) => n switch
+{
+    > 0 and < 100 => "Small positive",
+    >= 100       => "Large",
+    < 0          => "Negative",
+    _             => "Zero"
+};
+
+// not pattern
+if (obj is not string) { ... }
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Replaces complex <code>if-else if</code> chains with declarative, verifiable expressions. <code>not null</code> is shorter and clearer than <code>!= null</code>.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">types</span><h4>Covariant Return Types and Native Integers</h4></header>
+  <p><strong>Covariant return types</strong> — an overridden method can return a derived type:</p>
+<pre><code class="language-csharp">class Animal
+{
+    public virtual Animal Clone() => new Animal();
+}
+
+class Dog : Animal
+{
+    // Returns Dog instead of Animal — now allowed
+    public override Dog Clone() => new Dog();
+}
+</code></pre>
+  <p><strong>Native-sized integers</strong> — <code>nint</code> and <code>nuint</code> types, whose size depends on the platform (4 bytes on x86, 8 bytes on x64):</p>
+<pre><code class="language-csharp">nint nativeInt = 42;       // System.IntPtr
+nuint unsignedNative = 42; // System.UIntPtr
+
+// Useful for interop and low-level code
+nint ptr = Marshal.AllocHGlobal(100);
+</code></pre>
+</article>
+
+<article class="feature">
+  <header><span class="tag">interop</span><h4>Function Pointers and Module Initializers</h4></header>
+  <p><strong>Function pointers (<code>delegate*</code>)</strong> — low-level native function calls without delegates and without GC overhead:</p>
+<pre><code class="language-csharp">unsafe
+{
+    // Declare a function pointer
+    delegate* unmanaged&lt;int, int, int&gt; addPtr;
+
+    // Usage — direct call without delegate allocation
+    int result = addPtr(2, 3);
+}
+</code></pre>
+  <p><strong>Module initializers</strong> — a method that runs once when the assembly is loaded (like a static constructor, but for the entire assembly):</p>
+<pre><code class="language-csharp">using System.Runtime.CompilerServices;
+
+class Startup
+{
+    [ModuleInitializer]
+    internal static void Initialize()
+    {
+        Console.WriteLine("Assembly loaded!");
+        // Initialize global state
+    }
+}
+</code></pre>
+</article>
+</section>
+
+<!-- ==================== C# 10 ==================== -->
+<section id="csharp10">
+<h2 class="section-title">C# 10.0 — .NET 6</h2>
+<p class="version-meta"><span class="badge badge-lts">LTS</span> Released: November 2021. .NET 6 — LTS release with 3-year support. Main focus: reducing boilerplate.</p>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>File-scoped Namespaces</h4></header>
+  <p><span class="label">What it is.</span> A namespace declaration without braces — applies to the entire file. One less indentation level for the whole file.</p>
+<pre><code class="language-csharp">// Before — indentation for all contents
+namespace MyApp.Services
+{
+    public class UserService
+    {
+        // ...
+    }
+}
+
+// After — no indentation
+namespace MyApp.Services;
+
+public class UserService
+{
+    // ...
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Less noise, fewer indentations, cleaner code. Used by default in almost all new files.</div>
+  <div class="how"><span class="label">How to use.</span> Just add a semicolon after the namespace name and remove the braces.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Global Using</h4></header>
+  <p><span class="label">What it is.</span> The <code>global using</code> directive applies to all files in a project — no need to duplicate <code>using</code> in every file.</p>
+<pre><code class="language-csharp">// In GlobalUsings.cs (or any other file)
+global using System.Collections.Generic;
+global using System.Linq;
+global using System.Threading.Tasks;
+global using MyProject.Abstractions;
+
+// Now these usings are available automatically in all files
+// File.cs
+public class OrderService
+{
+    public List&lt;Order&gt; GetOrders() => orders.ToList(); // no using needed
+}
+</code></pre>
+  <div class="how"><span class="label">How to use.</span> Add <code>global using</code> in a separate file. In <code>.csproj</code>, you can enable implicit usings: <code>&lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;</code> — adds standard usings automatically.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">data</span><h4>Record Structs</h4></header>
+  <p><span class="label">What it is.</span> Records can now be structs (value types) — value-type semantics with all the benefits of records.</p>
+<pre><code class="language-csharp">// Record struct — value type with built-in Equals, GetHashCode, ToString
+public record struct Point(double X, double Y);
+
+var p1 = new Point(1.0, 2.0);
+var p2 = new Point(1.0, 2.0);
+Console.WriteLine(p1 == p2); // True — value equality
+
+// Create a copy
+var moved = p1 with { X = 5.0 };
+
+// readonly record struct — fully immutable
+public readonly record struct Money(decimal Amount, string Currency);
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Small immutable structures without heap allocation. Perfect for coordinates, money, colors, small value objects.</div>
+  <div class="warn"><span class="label">Caution.</span> Structs are copied when passed — not suitable for large objects. If you need inheritance, use record class.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Lambda Improvements</h4></header>
+  <p><span class="label">What it is.</span> Lambdas get <code>static</code> and <code>async</code> modifiers, attributes, and improved type inference.</p>
+<pre><code class="language-csharp">// Natural type — no need to specify Func/Action explicitly
+var add = (int a, int b) => a + b;  // Func&lt;int, int, int&gt;
+var log = (string msg) => Console.WriteLine(msg); // Action&lt;string&gt;
+
+// static lambda — cannot capture variables from enclosing scope
+int multiplier = 10;
+var multiply = static (int x) => x * 2; // cannot use multiplier
+
+// Attributes on lambdas
+var retry = [Description("Retry policy")]
+    (Action action) => { /* ... */ };
+
+// Return type declaration
+var parse = (string s) => (int.TryParse(s, out var n), n);
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Lambdas are now first-class — with types, attributes, modifiers. Better type inference reduces noise.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">debug</span><h4>CallerArgumentExpression</h4></header>
+  <p><span class="label">What it is.</span> An attribute that passes the source code of an argument expression as a string — for convenient error messages.</p>
+<pre><code class="language-csharp">static void Assert(bool condition,
+    [CallerArgumentExpression(nameof(condition))] string? expr = null)
+{
+    if (!condition)
+        throw new ArgumentException($"Assertion failed: {expr}");
+}
+
+int age = -5;
+Assert(age >= 0);
+// Exception: Assertion failed: age >= 0
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Perfect for validation, assertion libraries, debugging. No need to manually pass a string with the condition name.</div>
+</article>
+</section>
+
+<!-- ==================== C# 11 ==================== -->
+<section id="csharp11">
+<h2 class="section-title">C# 11.0 — .NET 7</h2>
+<p class="version-meta"><span class="badge badge-sts">STS</span> Released: November 2022. .NET 7 — STS release. Focus: generic math, raw strings, required members.</p>
+
+<article class="feature">
+  <header><span class="tag">validation</span><h4>Required Members</h4></header>
+  <p><span class="label">What it is.</span> The <code>required</code> keyword forces a property to be initialized when creating an object via object initializer.</p>
+<pre><code class="language-csharp">public class User
+{
+    public required int Id { get; init; }
+    public required string Email { get; init; }
+    public string? DisplayName { get; init; }  // optional
+}
+
+// OK
+var user = new User { Id = 1, Email = "test@test.com" };
+
+// Compile error: Id and Email are required
+// var bad = new User { Email = "test@test.com" };
+
+// To create without initialization — SetsRequiredMembers
+[SetsRequiredMembers]
+public User(int id) { Id = id; Email = ""; }
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> The compiler guarantees that required fields are populated. An alternative to constructors with many parameters. Works with init-only and JSON deserialization.</div>
+  <div class="warn"><span class="label">Caution.</span> <code>SetsRequiredMembers</code> removes the check — use carefully, only in verified code.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">strings</span><h4>Raw String Literals</h4></header>
+  <p><span class="label">What it is.</span> Multi-line strings without escaping. Triple (or more) quotes <code>"""</code> — content is taken as-is.</p>
+<pre><code class="language-csharp">// JSON without escaping slashes and quotes
+string json = """
+{
+    "name": "John",
+    "age": 30,
+    "email": "john@test.com"
+}
+""";
+
+// Interpolation with $$ — odd number of $ for each level
+string name = "World";
+string greeting = $$"""
+    Hello, {{name}}!
+    """;
+
+// XML, SQL, HTML — no pain with escaping
+string sql = """
+    SELECT u.Name, COUNT(o.Id) AS OrderCount
+    FROM Users u
+    LEFT JOIN Orders o ON o.UserId = u.Id
+    GROUP BY u.Name
+    HAVING COUNT(o.Id) > 5
+    """;
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Embedded JSON, XML, SQL, HTML right in your code — no <code>\\"</code>, no <code>@"</code> issues. Huge readability win.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">generic</span><h4>Generic Math (Static Abstract / Virtual)</h4></header>
+  <p><span class="label">What it is.</span> Interfaces can contain <code>static abstract</code> and <code>static virtual</code> members. This enables generic math to work with any numeric type.</p>
+<pre><code class="language-csharp">// Interface with static abstract operators
+public interface IAddable&lt;T&gt; where T : IAddable&lt;T&gt;
+{
+    static abstract T operator +(T left, T right);
+}
+
+// Implementation
+public struct Vector : IAddable&lt;Vector&gt;
+{
+    public double X, Y;
+    public Vector(double x, double y) => (X, Y) = (x, y);
+
+    public static Vector operator +(Vector a, Vector b)
+        => new(a.X + b.X, a.Y + b.Y);
+}
+
+// Generic method — works with any IAddable&lt;T&gt;
+static T Sum&lt;T&gt;(T a, T b) where T : IAddable&lt;T&gt; => a + b;
+
+var v1 = new Vector(1, 2);
+var v2 = new Vector(3, 4);
+var sum = Sum(v1, v2); // Vector(4, 6)
+
+// BCL already uses this: INumber&lt;T&gt;, IFloatingPoint&lt;T&gt;
+static T Average&lt;T&gt;(T[] arr) where T : INumber&lt;T&gt;
+{
+    T total = T.Zero;
+    foreach (var item in arr) total += item;
+    return total / T.CreateChecked(arr.Length);
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> One <code>Average&lt;T&gt;</code> for int, double, float, decimal — no code duplication. Base interfaces <code>INumber&lt;T&gt;</code>, <code>IFloatingPoint&lt;T&gt;</code> are built into the BCL.</div>
+  <div class="warn"><span class="label">Caution.</span> More complex interface system. Static abstract doesn't work with reflection the same way as instance members.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">pattern</span><h4>List Patterns</h4></header>
+  <p><span class="label">What it is.</span> Pattern matching for arrays and lists — checking elements by position and slices.</p>
+<pre><code class="language-csharp">int[] numbers = { 1, 2, 3, 4, 5 };
+
+// Positional check
+bool isStart = numbers is [1, 2, ..]; // true
+
+// Length and element check
+string Classify(int[] arr) => arr switch
+{
+    []              => "Empty",
+    [single]        => $"One element: {single}",
+    [first, second] => $"Two elements: {first}, {second}",
+    [.., last]      => $"Last: {last}",
+    [first, .., last] => $"First: {first}, last: {last}",
+    _               => "Many elements"
+};
+
+// Slice in pattern
+var sumMiddle = numbers is [_, ..var middle, _]
+    ? middle.Sum()
+    : 0;
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Declarative checking of array structure without manual <code>Length</code> and index checks.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">performance</span><h4>UTF-8 String Literals and File-local Types</h4></header>
+  <p><strong>UTF-8 string literals</strong> — string literals directly as <code>ReadOnlySpan&lt;byte&gt;</code> without runtime encoding:</p>
+<pre><code class="language-csharp">// u8 suffix — string as UTF-8 bytes
+ReadOnlySpan&lt;byte&gt; jsonKey = "userId"u8;
+// Equivalent: new byte[] { 117, 115, 101, 114, 73, 100 }
+
+// Faster for HTTP, JSON, Protocol Buffers
+void WriteHeader(HttpResponse response)
+{
+    response.Body.Write("Content-Type: application/json"u8);
+}
+</code></pre>
+  <p><strong>File-local types</strong> — types visible only within a single file:</p>
+<pre><code class="language-csharp">// File: UserService.cs
+file class InternalCache  // visible only in this file
+{
+    public Dictionary&lt;int, User&gt; Cache { get; } = new();
+}
+
+public class UserService
+{
+    private readonly InternalCache _cache = new(); // OK
+}
+
+// File: OrderService.cs
+file class InternalCache  // different type, no conflict
+{
+    // different implementation
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> <code>u8</code> — performance for network/JSON. <code>file</code> — architectural cleanliness without name conflicts.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">memory</span><h4>ref struct and scoped ref</h4></header>
+  <p><span class="label">What it is.</span> Extended capabilities for <code>ref struct</code> (like Span) and control over the lifetime of ref variables.</p>
+<pre><code class="language-csharp">// scoped ref — guarantees the ref won't escape the method
+void Process(scoped ref int value)
+{
+    // value cannot be saved to a field
+    value *= 2;
+}
+
+// allows ref struct on generic parameters
+public class Container&lt;T&gt; where T : allows ref struct
+{
+    public T Value { get; }
+    public Container(T value) => Value = value;
+}
+
+// Now Span&lt;T&gt; can be used as T
+var span = new Container&lt;Span&lt;int&gt;&gt;(new int[] { 1, 2, 3 }.AsSpan());
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> High-performance scenarios with Span in generic code. Zero allocations.</div>
+</article>
+</section>
+
+<!-- ==================== C# 12 ==================== -->
+<section id="csharp12">
+<h2 class="section-title">C# 12.0 — .NET 8</h2>
+<p class="version-meta"><span class="badge badge-lts">LTS</span> Released: November 2023. .NET 8 — LTS release. Native AOT, primary constructors, collection expressions.</p>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Primary Constructors</h4></header>
+  <p><span class="label">What it is.</span> Constructor parameters are declared right in the class or struct declaration — without an explicit constructor and fields.</p>
+<pre><code class="language-csharp">// Before — boilerplate
+public class UserService
+{
+    private readonly IUserRepository _repo;
+    private readonly ILogger _logger;
+
+    public UserService(IUserRepository repo, ILogger logger)
+    {
+        _repo = repo;
+        _logger = logger;
+    }
+}
+
+// After — primary constructor
+public class UserService(IUserRepository repo, ILogger logger)
+{
+    // Parameters available in all methods
+    public User GetUser(int id)
+    {
+        logger.Log($"Getting user {id}");
+        return repo.GetById(id);
+    }
+
+    // Can be used to initialize fields
+    private readonly IUserRepository _repo = repo;
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Less boilerplate. Constructor parameters available throughout the class body. Ideal for services, controllers, DTOs.</div>
+  <div class="how"><span class="label">How to use.</span> Add parameters in parentheses after the class name: <code>public class X(Type param)</code>. To capture in a field: <code>private readonly Type _field = param;</code>.</div>
+  <div class="warn"><span class="label">Caution.</span> Primary constructor parameters are mutable (not <code>readonly</code>). If you need an explicitly readonly field, initialize it: <code>private readonly Type _field = param;</code>.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Collection Expressions</h4></header>
+  <p><span class="label">What it is.</span> A unified <code>[..]</code> syntax for initializing any collection: arrays, lists, spans. Replaces multiple different syntaxes.</p>
+<pre><code class="language-csharp">// One syntax for all types
+int[] arr = [1, 2, 3];
+List&lt;string&gt; list = ["one", "two", "three"];
+Span&lt;int&gt; span = [1, 2, 3];
+HashSet&lt;int&gt; set = [1, 2, 3];
+
+// Spread operator .. for combining collections
+int[] first = [1, 2, 3];
+int[] second = [4, 5, 6];
+int[] combined = [..first, ..second, 7, 8]; // [1,2,3,4,5,6,7,8]
+
+// In method parameters
+void Process(IEnumerable&lt;int&gt; numbers) { ... }
+Process([1, 2, 3]);
+
+// Empty
+int[] empty = [];
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Replaces <code>new List&lt;int&gt; { 1, 2, 3 }</code>, <code>new[] { 1, 2, 3 }</code>, <code>new int[0]</code>, etc. with one syntax. Spread <code>..</code> — convenient combining without LINQ.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Default Lambda Parameters and Alias Any Type</h4></header>
+  <p><strong>Default lambda parameters</strong> — default values for lambda parameters:</p>
+<pre><code class="language-csharp">var increment = (int x, int by = 1) => x + by;
+
+Console.WriteLine(increment(5));     // 6
+Console.WriteLine(increment(5, 10)); // 15
+</code></pre>
+  <p><strong>Alias any type</strong> — <code>using</code> alias can now reference any type, including tuple types:</p>
+<pre><code class="language-csharp">using Point = (int X, int Y);
+using Coord = System.Numerics.Vector2;
+
+Point p = (10, 20);
+Console.WriteLine(p.X); // 10
+
+// Useful for complex generic types
+using UserMap = Dictionary&lt;int, User&gt;;
+</code></pre>
+</article>
+
+<article class="feature">
+  <header><span class="tag">interop</span><h4>Inline Arrays and Ref Readonly Parameters</h4></header>
+  <p><strong>Inline arrays</strong> — fixed-size arrays embedded in a struct (without separate allocation):</p>
+<pre><code class="language-csharp">[InlineArray(3)]
+public struct Buffer3&lt;T&gt;
+{
+    private T _element0; // Compiler generates an indexer
+}
+
+var buf = new Buffer3&lt;int&gt;();
+buf[0] = 10;
+buf[1] = 20;
+buf[2] = 30;
+</code></pre>
+  <p><strong>Ref readonly parameters</strong> — pass by reference with protection from modification:</p>
+<pre><code class="language-csharp">// ref readonly — passed by reference (no copy), but cannot be modified
+double Compute(ref readonly BigMatrix matrix)
+{
+    // matrix is not copied, but not modified either
+    return matrix[0, 0];
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Inline arrays — interop and high-perf scenarios. <code>ref readonly</code> — performance for large structs without risk of modification.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">experimental</span><h4>[Experimental] and Interceptors (preview)</h4></header>
+  <p><strong>[Experimental]</strong> — an attribute for marking experimental APIs. The compiler issues a warning when used:</p>
+<pre><code class="language-csharp">[Experimental("DIAGS001", UrlFormat = "https://error/{0}")]
+public class PreviewFeature
+{
+    public void DoSomething() { }
+}
+
+// When used:
+var f = new PreviewFeature(); // warning DIAGS001: experimental feature
+</code></pre>
+  <p><strong>Interceptors (preview)</strong> — an experimental feature that allows intercepting method calls at compile time. Used in source generators for optimization. Not for production code yet.</p>
+  <div class="warn"><span class="label">Caution.</span> Interceptors are experimental. Do not use in production without a clear understanding.</div>
+</article>
+</section>
+
+<!-- ==================== C# 13 ==================== -->
+<section id="csharp13">
+<h2 class="section-title">C# 13.0 — .NET 9</h2>
+<p class="version-meta"><span class="badge badge-sts">STS</span> Released: November 2024. .NET 9 — STS release. Focus: params collections, Lock object, AI building blocks.</p>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Params Collections</h4></header>
+  <p><span class="label">What it is.</span> The <code>params</code> keyword now works not only with arrays, but with any collection type — <code>List&lt;T&gt;</code>, <code>Span&lt;T&gt;</code>, <code>IEnumerable&lt;T&gt;</code>, and custom collections.</p>
+<pre><code class="language-csharp">// params with Span — no heap allocation
+void Log(params Span&lt;string&gt; messages)
+{
+    foreach (var msg in messages)
+        Console.WriteLine(msg);
+}
+
+Log("Info", "Warning", "Error"); // Span created on the stack
+
+// params with ReadOnlySpan
+void Process(params ReadOnlySpan&lt;int&gt; values) { }
+Process(1, 2, 3, 4, 5); // no allocation
+
+// params with List
+void AddAll(params List&lt;int&gt; items) { }
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Performance — <code>params Span&lt;T&gt;</code> doesn't allocate memory. Flexibility — any collection type can be used.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">threading</span><h4>System.Threading.Lock</h4></header>
+  <p><span class="label">What it is.</span> A new <code>System.Threading.Lock</code> type — a modern replacement for <code>object</code> + <code>lock</code>. Faster and safer.</p>
+<pre><code class="language-csharp">// Before — lock on object
+private readonly object _sync = new();
+lock (_sync)
+{
+    // critical section
+}
+
+// After — System.Threading.Lock
+private readonly Lock _lock = new();
+lock (_lock)  // compiler calls EnterScope() — faster
+{
+    // critical section
+}
+
+// Lock also supports using-syntax
+using (_lock.EnterScope())
+{
+    // critical section
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Better performance (low-level optimizations). Explicit semantics — the <code>Lock</code> type shows intent, unlike <code>object</code>.</div>
+  <div class="how"><span class="label">How to use.</span> Replace <code>private readonly object _sync = new();</code> with <code>private readonly Lock _lock = new();</code>. <code>lock (_lock)</code> works as before.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Escape Sequence \e and Method Group Natural Type</h4></header>
+  <p><strong>Escape \e</strong> — the Escape character (0x1B) without magic numbers:</p>
+<pre><code class="language-csharp">// Before
+char escape = '\u001b'; // or (char)27
+string clearScreen = "\u001b[2J";
+
+// After
+char escape = '\e';
+string clearScreen = "\e[2J"; // ANSI escape to clear screen
+</code></pre>
+  <p><strong>Method group natural type</strong> — improved type inference for method groups:</p>
+<pre><code class="language-csharp">// Compiler better determines method group type
+var read = Console.ReadLine; // Func&lt;string?&gt;
+
+// With generic overloads — most appropriate is selected
+var parse = int.Parse; // Func&lt;string, int&gt;
+</code></pre>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Implicit Index in Object Initializers and Overload Priority</h4></header>
+  <p><strong>Implicit index access</strong> — in object initializers, you can use <code>^</code> for index from end:</p>
+<pre><code class="language-csharp">var buffer = new Buffer
+{
+    [^1] = 42,  // Last element
+    [^2] = 41   // Second-to-last
+};
+</code></pre>
+  <p><strong>Overload resolution priority</strong> — <code>[OverloadResolutionPriority]</code> attribute to control overload selection order:</p>
+<pre><code class="language-csharp">[OverloadResolutionPriority(1)]
+public void Process(Span&lt;int&gt; data) { /* preferred overload */ }
+
+[OverloadResolutionPriority(0)]
+public void Process(int[] data) { /* fallback */ }
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Libraries can offer more performant overloads without resolution conflicts.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Relaxed ref and unsafe in Async/Iterators</h4></header>
+  <p><span class="label">What it is.</span> In async methods and iterators, <code>ref struct</code> can now be used locally (with restrictions).</p>
+<pre><code class="language-csharp">// Previously Span couldn't be used in an async method
+async Task ProcessAsync()
+{
+    Span&lt;byte&gt; buffer = stackalloc byte[256]; // Now possible!
+    // ... reading data
+    await Task.Yield(); // await after span usage — OK
+}
+
+// ref struct in partial types and more partial members
+public partial class Service
+{
+    partial void OnInitialized();
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Performance in async methods without allocations via stackalloc + Span.</div>
+  <div class="warn"><span class="label">Caution.</span> Span cannot cross an await — use only before the first await point.</div>
+</article>
+</section>
+
+<!-- ==================== C# 14 ==================== -->
+<section id="csharp14">
+<h2 class="section-title">C# 14.0 — .NET 10</h2>
+<p class="version-meta"><span class="badge badge-lts">LTS</span> Released: November 2025. .NET 10 — LTS release. C# 14 — current stable version. Extension members, field keyword.</p>
+
+<article class="feature">
+  <header><span class="tag">extension</span><h4>Extension Members (new extension methods syntax)</h4></header>
+  <p><span class="label">What it is.</span> A new syntax for extension methods via <code>extension</code> blocks. Supports not only methods, but also properties — without separate static classes.</p>
+<pre><code class="language-csharp">// Old syntax — static class
+public static class StringExtensions
+{
+    public static int WordCount(this string s)
+        => s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+}
+
+// New C# 14 syntax — extension block
+public static class StringExtensions
+{
+    extension(string s)
+    {
+        public int WordCount
+            => s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+
+        // Extension methods
+        public bool IsEmail()
+            => s.Contains('@') && s.Contains('.');
+
+        // Extension properties — previously impossible!
+        public string Reversed => new string(s.Reverse().ToArray());
+    }
+}
+
+// Usage
+string text = "Hello World from C# 14";
+int count = text.WordCount; // 4 — it's a property!
+string reversed = text.Reversed;
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Extension properties — previously impossible in C#. Cleaner syntax. You can group multiple extensions for different types in one class.</div>
+  <div class="how"><span class="label">How to use.</span> Create a static class, add an <code>extension(TargetType param)</code> block. Methods and properties are declared without <code>this</code>.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Null-conditional Assignment</h4></header>
+  <p><span class="label">What it is.</span> The <code>?.</code> operator now works on the left side of an assignment — safe assignment if the object is not null.</p>
+<pre><code class="language-csharp">class Config
+{
+    public Settings? Settings { get; set; }
+}
+
+Config? config = GetConfig();
+
+// Before — verbose check
+if (config?.Settings != null)
+{
+    config.Settings.Timeout = 30;
+}
+
+// Now — null-conditional assignment
+config?.Settings?.Timeout = 30;
+// If config or Settings is null, the assignment is skipped
+
+// With indexers
+List&lt;string&gt;? list = GetList();
+list?[0] = "first"; // Assigns only if list is not null
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Fewer if-checks. Natural syntax for safely updating nested properties.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>field Keyword in Properties</h4></header>
+  <p><span class="label">What it is.</span> The <code>field</code> keyword — access to the backing field without explicitly declaring it. Especially useful for partial properties and source generators.</p>
+<pre><code class="language-csharp">public class Person
+{
+    // Before — need to declare the field
+    private string _name;
+    public string Name
+    {
+        get => _name;
+        set => _name = string.IsNullOrWhiteSpace(value)
+            ? throw new ArgumentException("Name required")
+            : value;
+    }
+
+    // C# 14 — field keyword
+    public string Name
+    {
+        get;
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                throw new ArgumentException("Name required");
+            field = value;
+        }
+    }
+
+    // For partial properties (source generators)
+    public partial string FullName { get; set; }
+}
+
+public partial class Person
+{
+    partial string FullName
+    {
+        get => field;
+        set => field = $"{field} [validated]";
+    }
+}
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Less boilerplate. Backing field is auto-generated. Solves the partial properties problem for source generators.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Modifiers on Simple Lambda Parameters</h4></header>
+  <p><span class="label">What it is.</span> Modifiers <code>ref</code>, <code>out</code>, <code>in</code>, <code>params</code> can now be applied to lambda parameters without declaring the type.</p>
+<pre><code class="language-csharp">// Before — type required for modifiers
+Func&lt;int, int, int&gt; add = (in int a, in int b) => a + b;
+
+// Now — without type
+var add = (in a, in b) => a + b;
+var update = (ref x) => x *= 2;
+var parse = (out result) => int.TryParse("42", out result);
+
+// params on a lambda
+var log = (params Span&lt;string&gt; args) =>
+    Console.WriteLine(string.Join(", ", args));
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Lambdas with modifiers become as concise as regular ones.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">syntax</span><h4>Other C# 14 Additions</h4></header>
+  <p><strong>nameof with unbound generic types</strong>:</p>
+<pre><code class="language-csharp">// Previously — couldn't specify an open generic
+// Now — nameof works with open types
+string name = nameof(List&lt;&gt;);       // "List"
+string dict = nameof(Dictionary&lt;,&gt;); // "Dictionary"
+</code></pre>
+  <p><strong>Implicit Span conversions</strong> — more implicit conversions for Span:</p>
+<pre><code class="language-csharp">// Broader support for implicit conversions
+ReadOnlySpan&lt;byte&gt; data = "hello"u8;
+Span&lt;int&gt; ints = [1, 2, 3];
+ReadOnlySpan&lt;int&gt; ro = ints; // now works implicitly
+</code></pre>
+  <p><strong>User-defined compound assignment operators</strong> — ability to define compound assignment operators (<code>+=</code>, <code>-=</code>, etc.) for user types.</p>
+  <p><strong>Partial events and constructors</strong> — <code>partial</code> now works with events and constructors, improving source generator workflows.</p>
+  <p><strong>New preprocessor directives</strong> for file-based apps — <code>#section</code> and improved structure for top-level programs.</p>
+</article>
+</section>
+
+<!-- ==================== .NET PLATFORM ==================== -->
+
+<section id="netcore3">
+<h2 class="section-title">.NET Core 3.0 / 3.1</h2>
+<p class="version-meta"><span class="badge badge-sts">3.0 STS</span> <span class="badge badge-lts">3.1 LTS</span> Released: September 2019 / December 2019. Desktop development returns to Core.</p>
+
+<article class="feature">
+  <header><span class="tag">desktop</span><h4>WPF and WinForms on .NET Core</h4></header>
+  <p><span class="label">What it is.</span> WPF and Windows Forms are supported on .NET Core 3.0 for the first time. Desktop applications get access to all new Core capabilities.</p>
+  <div class="why"><span class="label">What it gives you.</span> End of .NET Framework development. All desktop apps on a unified platform. Access to side-by-side deployment, containers, cross-platform tooling.</div>
+  <div class="warn"><span class="label">Caution.</span> WPF and WinForms work only on Windows. Some legacy components may not port automatically.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">json</span><h4>System.Text.Json</h4></header>
+  <p><span class="label">What it is.</span> A built-in high-performance JSON serializer. An alternative to Newtonsoft.Json, written on Span&lt;byte&gt;, without reflection (by default).</p>
+<pre><code class="language-csharp">using System.Text.Json;
+
+var person = new Person { Name = "John", Age = 30 };
+
+// Serialization
+string json = JsonSerializer.Serialize(person);
+// {"Name":"John","Age":30}
+
+// Deserialization
+var deserialized = JsonSerializer.Deserialize&lt;Person&gt;(json);
+
+// Options
+var options = new JsonSerializerOptions
+{
+    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    WriteIndented = true
+};
+string pretty = JsonSerializer.Serialize(person, options);
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> 2–5x faster than Newtonsoft.Json. Fewer allocations. Built into BCL — no NuGet package. AOT-compatible.</div>
+  <div class="warn"><span class="label">Caution.</span> Migration from Newtonsoft.Json may require options tuning (case sensitivity, reference handling, etc.). Not all Newtonsoft scenarios are supported out of the box.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">deploy</span><h4>Single-file Deploy, Trimming, ReadyToRun</h4></header>
+  <p><span class="label">What it is.</span> Several new publishing options:</p>
+<ul>
+<li><strong>Single-file</strong> — the entire app (including runtime) in one .exe.</li>
+<li><strong>Trimming</strong> — removes unused code to reduce size.</li>
+<li><strong>ReadyToRun (R2R)</strong> — AOT compilation for faster startup.</li>
+</ul>
+<pre><code class="language-csharp">// publish commands
+// Single-file:
+dotnet publish -r win-x64 -p:PublishSingleFile=true
+
+// Trimmed:
+dotnet publish -r win-x64 -p:PublishTrimmed=true
+
+// ReadyToRun:
+dotnet publish -r win-x64 -p:PublishReadyToRun=true
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Single-file — simple deployment (one .exe). Trimming — size reduced 5–10x for console utilities. R2R — faster startup.</div>
+  <div class="warn"><span class="label">Caution.</span> Trimming may remove code used via reflection. Use [DynamicallyAccessedMembers] for protection. R2R increases file size.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">perf</span><h4>Tiered Compilation</h4></header>
+  <p><span class="label">What it is.</span> The JIT compiler compiles methods in two tiers: first quickly (Tier 0 — minimal optimization), and if a method is called frequently — recompiles with full optimizations (Tier 1).</p>
+  <div class="why"><span class="label">What it gives you.</span> Fast app startup + high performance after warmup. The runtime itself determines hot paths.</div>
+</article>
+</section>
+
+<section id="net5">
+<h2 class="section-title">.NET 5</h2>
+<p class="version-meta"><span class="badge badge-sts">STS</span> Released: November 2020. First release of "unified .NET" — no "Core" in the name.</p>
+
+<article class="feature">
+  <header><span class="tag">platform</span><h4>Platform Unification</h4></header>
+  <p><span class="label">What it is.</span> .NET 5 — unification of .NET Core, .NET Framework (partially), Xamarin/Mono into a single platform. One BCL, one runtime, one SDK for all application types: web, desktop, mobile, cloud.</p>
+  <div class="why"><span class="label">What it gives you.</span> A single target for all projects. No more choosing between .NET Framework and .NET Core. Xamarin (mobile) uses the same runtime.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">codegen</span><h4>Source Generators</h4></header>
+  <p><span class="label">What it is.</span> A Roslyn compiler component that analyzes user code at compile time and generates additional C# files. An alternative to reflection — code is generated ahead of time.</p>
+<pre><code class="language-csharp">// Example: source generator for JSON serialization
+// Instead of reflection at runtime:
+[JsonSerializable(typeof(Person))]
+internal partial class PersonContext : JsonSerializerContext { }
+
+// The compiler generates serialization code for Person
+// — no reflection, AOT-compatible
+string json = JsonSerializer.Serialize(person, PersonContext.Default.Person);
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Performance — no reflection overhead. AOT compatibility. Used in: System.Text.Json source gen, regex source gen, logging, dependency injection.</div>
+  <div class="warn"><span class="label">Caution.</span> Hard to debug. Generated code is not always visible in the IDE without configuration.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">perf</span><h4>Runtime Performance</h4></header>
+  <p>Significant optimizations: PGO (Profile-Guided Optimization), improved GC, ARM64 optimizations. Basic operations (strings, LINQ, collections) accelerated by 10–30%.</p>
+</article>
+</section>
+
+<section id="net6">
+<h2 class="section-title">.NET 6 — LTS</h2>
+<p class="version-meta"><span class="badge badge-lts">LTS</span> Released: November 2021. LTS — 3-year support. Minimal APIs, Hot Reload, Blazor.</p>
+
+<article class="feature">
+  <header><span class="tag">web</span><h4>Minimal APIs</h4></header>
+  <p><span class="label">What it is.</span> A new way to define HTTP endpoints in ASP.NET Core — without controllers and startup classes. The entire API in a few lines.</p>
+<pre><code class="language-csharp">// Program.cs — entire app startup
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+// Endpoint definitions
+app.MapGet("/", () => "Hello, World!");
+
+app.MapGet("/users/{id}", async (int id, IUserService service) =>
+{
+    var user = await service.GetByIdAsync(id);
+    return user is not null ? Results.Ok(user) : Results.NotFound();
+});
+
+app.MapPost("/users", async (CreateUserDto dto, IUserService service) =>
+{
+    var user = await service.CreateAsync(dto);
+    return Results.Created($"/users/{user.Id}", user);
+});
+
+app.Run();
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Fast start for microservices and prototypes. Less boilerplate. Parameters are injected via DI automatically. Great for serverless.</div>
+  <div class="warn"><span class="label">Caution.</span> For large APIs with complex logic, classic controllers may be more convenient (middleware, filters, validation). Doesn't fully replace MVC.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">dx</span><h4>Hot Reload</h4></header>
+  <p><span class="label">What it is.</span> Changes in C# code are applied to the running application without restarting. Save the file — and the change is immediately visible.</p>
+  <div class="why"><span class="label">What it gives you.</span> Radically faster development. For ASP.NET Core, Blazor, MAUI — UI and logic changes are visible instantly. Especially useful for Blazor and frontend code.</div>
+  <div class="how"><span class="label">How to use.</span> <code>dotnet watch</code> — runs the project with Hot Reload. On file save, changes are applied automatically.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">bcl</span><h4>DateOnly / TimeOnly</h4></header>
+  <p><span class="label">What it is.</span> New types for working with date and time — separately. <code>DateTime</code> and <code>TimeSpan</code> are not always convenient.</p>
+<pre><code class="language-csharp">// DateOnly — date only, no time and timezone
+DateOnly birthday = new(1990, 5, 15);
+DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+
+// TimeOnly — time only
+TimeOnly lunch = new(13, 0, 0);
+TimeOnly now = TimeOnly.FromDateTime(DateTime.Now);
+
+// Convenient operations
+bool isAfternoon = now >= new TimeOnly(12, 0);
+TimeOnly end = lunch.AddHours(1);
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Semantic clarity — date without time, time without date. Especially useful for business logic (birthdays, schedules).</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">perf</span><h4>Dynamic PGO, Crossgen2, FileStream Rewrite</h4></header>
+  <p><strong>Dynamic PGO</strong> — JIT automatically profiles and optimizes hot paths at runtime. Performance close to AOT.</p>
+  <p><strong>Crossgen2</strong> — new ReadyToRun image generator, faster and cross-platform.</p>
+  <p><strong>FileStream rewrite</strong> — rewritten FileStream, 4x faster on Windows.</p>
+  <p><strong>System.Text.Json source generation</strong> — compile-time serialization code generation, no reflection.</p>
+</article>
+</section>
+
+<section id="net7">
+<h2 class="section-title">.NET 7</h2>
+<p class="version-meta"><span class="badge badge-sts">STS</span> Released: November 2022. Containers, generic math, rate limiting.</p>
+
+<article class="feature">
+  <header><span class="tag">deploy</span><h4>Publish to Container</h4></header>
+  <p><span class="label">What it is.</span> <code>dotnet publish</code> can create Docker images directly — without a Dockerfile.</p>
+<pre><code class="language-csharp">// Create a Docker image with a single command
+dotnet publish -p:PublishProfile=DefaultContainer
+// — creates an image with the app, ready to run
+
+// With parameters
+dotnet publish -p:PublishProfile=DefaultContainer \
+  -p:ContainerImageName=myapp \
+  -p:ContainerImageTag=v1.0
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> No Dockerfile needed. Image is optimized automatically. Base image — chiseled (minimal size).</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">regex</span><h4>GeneratedRegex</h4></header>
+  <p><span class="label">What it is.</span> A source generator for regular expressions — compiles regex into C# code at build time.</p>
+<pre><code class="language-csharp">public partial class Parser  // partial — required
+{
+    // Compiler generates the method implementation
+    [GeneratedRegex(@"\b\d{3}-\d{2}-\d{4}\b")]
+    private static partial Regex SsnRegex();
+}
+
+// Usage — faster than Compiled regex
+var match = Parser.SsnRegex().IsMatch("123-45-6789");
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> 2–5x faster than <code>Regex.Compiled</code>. No runtime compilation overhead. AOT-compatible.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">bcl</span><h4>Generic Math in BCL, Rate Limiting, Output Cache</h4></header>
+  <p><strong>Generic Math</strong> — <code>INumber&lt;T&gt;</code>, <code>IFloatingPoint&lt;T&gt;</code>, etc. interfaces in the BCL. One method works with any numeric type:</p>
+<pre><code class="language-csharp">// One method for int, double, decimal, float...
+static T Sum&lt;T&gt;(params T[] values) where T : INumber&lt;T&gt;
+{
+    T total = T.Zero;
+    foreach (var v in values) total += v;
+    return total;
+}
+
+int sumInt = Sum(1, 2, 3);
+double sumDouble = Sum(1.5, 2.5, 3.0);
+</code></pre>
+  <p><strong>Rate limiting</strong> — built-in middleware for throttling request rates:</p>
+<pre><code class="language-csharp">builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("api", opt =>
+    {
+        opt.PermitLimit = 100;
+        opt.Window = TimeSpan.FromMinutes(1);
+    });
+});
+
+app.UseRateLimiter();
+</code></pre>
+  <p><strong>Output caching</strong> — middleware for caching HTTP responses.</p>
+  <p><strong>LibraryImport source generation</strong> — replaces DllImport, generates marshalling code at compile time.</p>
+</article>
+</section>
+
+<section id="net8">
+<h2 class="section-title">.NET 8 — LTS</h2>
+<p class="version-meta"><span class="badge badge-lts">LTS</span> Released: November 2023. Native AOT, keyed services, Aspire, Blazor render modes.</p>
+
+<article class="feature">
+  <header><span class="tag">aot</span><h4>Native AOT</h4></header>
+  <p><span class="label">What it is.</span> Ahead-of-Time compilation of a .NET application into a native binary. No runtime needed, no JIT. Startup — instant.</p>
+<pre><code class="language-csharp">// Publish Native AOT
+dotnet publish -r linux-x64 -p:PublishAot=true
+
+// Result: a single native binary
+// - No .NET runtime
+// - Instant startup
+// - Less memory
+// - Smaller size (with trimming)
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Perfect for serverless (AWS Lambda, Azure Functions), CLI utilities, microservices. Startup — milliseconds. Memory — 2–3x less.</div>
+  <div class="warn"><span class="label">Caution.</span> Doesn't work with dynamic code loading, reflection-heavy code, dynamic assembly generation. Serialization requires source gen (STJ). Not for ASP.NET Core MVC (only Minimal API with limitations).</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">di</span><h4>Keyed Services in DI</h4></header>
+  <p><span class="label">What it is.</span> Registering multiple implementations of the same interface under different keys.</p>
+<pre><code class="language-csharp">// Registration
+builder.Services.AddKeyedSingleton&lt;ICache, MemoryCache&gt;("local");
+builder.Services.AddKeyedSingleton&lt;ICache, RedisCache&gt;("distributed");
+
+// Usage — via [FromKeyedServices]
+public class Service([FromKeyedServices("distributed")] ICache cache)
+{
+    // cache — RedisCache
+}
+
+// Or via IServiceProvider
+var cache = provider.GetRequiredKeyedService&lt;ICache&gt;("local");
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Previously needed factory functions or named-resolution via third-party libraries. Now built into DI.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">cloud</span><h4>.NET Aspire and Blazor Render Modes</h4></header>
+  <p><strong>.NET Aspire</strong> — an opinionated stack for cloud-native applications. Orchestration, service discovery, telemetry, resilience out of the box:</p>
+<pre><code class="language-csharp">// AppHost — describes the application topology
+var builder = DistributedApplication.CreateBuilder(args);
+
+var redis = builder.AddRedis("cache");
+var api = builder.AddProject&lt;Api&gt;("api")
+    .WithReference(redis);
+
+builder.AddProject&lt;Frontend&gt;("frontend")
+    .WithReference(api);
+
+builder.Build().Run();
+</code></pre>
+  <p><strong>Blazor Render Modes</strong> — Blazor components can render on the server (SSR), client (WASM), or interactively on the server (Server):</p>
+<pre><code class="language-csharp">// Auto mode — SSR first, then WASM
+&lt;Component RenderMode="RenderMode.Auto" /&gt;
+</code></pre>
+  <p><strong>TimeProvider</strong> — a time abstraction for testable code:</p>
+<pre><code class="language-csharp">// Time via TimeProvider — testable without delays
+public class Scheduler(TimeProvider time)
+{
+    public bool IsPast(DateTime dt) => dt &lt; time.GetUtcNow();
+}
+
+// In tests: FakeTimeProvider
+var fake = new FakeTimeProvider();
+fake.SetUtcNow(new DateTime(2025, 1, 1));
+var scheduler = new Scheduler(fake);
+</code></pre>
+  <p><strong>Frozen collections</strong> — <code>FrozenDictionary&lt;K,V&gt;</code> and <code>FrozenSet&lt;T&gt;</code> for read-only collections with maximum read speed.</p>
+</article>
+</section>
+
+<section id="net9">
+<h2 class="section-title">.NET 9</h2>
+<p class="version-meta"><span class="badge badge-sts">STS</span> Released: November 2024. HybridCache, AI building blocks, improvements across the stack.</p>
+
+<article class="feature">
+  <header><span class="tag">cache</span><h4>HybridCache</h4></header>
+  <p><span class="label">What it is.</span> A new caching abstraction — two-level cache (in-memory + distributed). A replacement for IDistributedCache with cache stampede protection.</p>
+<pre><code class="language-csharp">// Registration
+builder.Services.AddHybridCache(options =>
+{
+    options.MaximumPayloadBytes = 1024 * 1024; // 1 MB
+});
+
+// Usage
+public class ProductService(HybridCache cache)
+{
+    public async Task&lt;Product&gt; GetProductAsync(int id, CancellationToken ct)
+    {
+        return await cache.GetOrCreateAsync(
+            $"product:{id}",
+            async ct => await LoadFromDbAsync(id, ct),
+            cancellationToken: ct
+        );
+    }
+}
+
+// Stampede protection — if 100 requests arrive simultaneously
+// for the same key, the DB is called only once
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Built-in cache stampede protection (thundering herd). Local + distributed cache in one API. Configurable serialization.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">ai</span><h4>AI Building Blocks (Microsoft.Extensions.AI)</h4></header>
+  <p><span class="label">What it is.</span> Unified abstractions for working with LLMs — provider-independent (OpenAI, Azure, Anthropic, etc.).</p>
+<pre><code class="language-csharp">// IChatClient abstraction — works with any provider
+public class AiService(IChatClient client)
+{
+    public async Task&lt;string&gt; AskAsync(string question)
+    {
+        var response = await client.GetResponseAsync(question);
+        return response.Message.Text;
+    }
+}
+
+// Standardized interfaces:
+// IChatClient — chat with LLM
+// IEmbeddingGenerator — generate embeddings
+// Protection from vendor lock-in
+</code></pre>
+  <div class="why"><span class="label">What it gives you.</span> Code is not tied to a specific provider. Switching OpenAI to Azure OpenAI — one line. Middleware for caching, logging, telemetry.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">web</span><h4>OpenAPI and Performance</h4></header>
+  <p><strong>OpenAPI source generation</strong> — OpenAPI spec generation at compile time, without reflection.</p>
+  <p><strong>JIT improvements:</strong> register allocation, devirtualization, inlining improvements — up to 15% speedup in numerical workloads.</p>
+  <p><strong>Server GC improvements</strong> — dynamic heap tuning, fewer pauses.</p>
+  <p><strong>MAUI</strong> — stabilization, new controls, improved Android performance.</p>
+</article>
+</section>
+
+<section id="net10">
+<h2 class="section-title">.NET 10 — LTS</h2>
+<p class="version-meta"><span class="badge badge-lts">LTS</span> Released: November 2025. C# 14. LTS release with 3-year support. Current stable release.</p>
+
+<article class="feature">
+  <header><span class="tag">perf</span><h4>Runtime and JIT Improvements</h4></header>
+  <p><span class="label">What it is.</span> A series of low-level runtime optimizations:</p>
+<ul>
+<li><strong>Improved PGO</strong> — more aggressive hot path optimization.</li>
+<li><strong>Stack allocation</strong> — more scenarios with <code>stackalloc</code> and Span without allocations.</li>
+<li><strong>Loop optimizations</strong> — auto-vectorization, loop unrolling.</li>
+<li><strong>GC improvements</strong> — fewer pauses on large heaps, better large object handling.</li>
+<li><strong>JIT peephole optimizations</strong> — codegen micro-optimizations.</li>
+</ul>
+  <div class="why"><span class="label">What it gives you.</span> On average 10–20% speedup without code changes. Moving from .NET 8 to .NET 10 — a free performance boost.</div>
+</article>
+
+<article class="feature">
+  <header><span class="tag">web</span><h4>ASP.NET Core Improvements</h4></header>
+  <p><strong>Native AOT for ASP.NET Core</strong> — extended AOT support for Minimal API:</p>
+<pre><code class="language-csharp">// Program.cs
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+
+app.MapGet("/hello", () => "Hello, World!");
+
+app.Run();
+
+// Publish as Native AOT
+// dotnet publish -p:PublishAot=true
+// — instant startup, small size, low memory
+</code></pre>
+  <p><strong>OpenAPI 3.1</strong> — support for the latest spec version.</p>
+  <p><strong>Server-Sent Events (SSE)</strong> — built-in SSE support in Minimal API.</p>
+</article>
+
+<article class="feature">
+  <header><span class="tag">cloud</span><h4>Aspire and Cloud-Native</h4></header>
+  <p><strong>.NET Aspire</strong> — version with expanded cloud-native capabilities:</p>
+<ul>
+<li>Improved Kubernetes integration.</li>
+<li>OpenTelemetry support out of the box.</li>
+<li>Service discovery without external tools.</li>
+<li>Health checks and resilience for all components.</li>
+</ul>
+  <p><strong>System.Text.Json</strong> — further AOT compatibility and performance improvements.</p>
+  <p><strong>SDK and tooling</strong> — improved <code>dotnet watch</code>, faster builds, better diagnostics.</p>
+</article>
+
+<article class="feature">
+  <header><span class="tag">std</span><h4>Standardization and LTS</h4></header>
+  <p><span class="label">What it is.</span> .NET 10 — an LTS release with support until November 2028. The recommended migration target for all projects on .NET 6, 7, 8.</p>
+  <div class="why"><span class="label">What it gives you.</span> Stability for 3 years. C# 14 with all features — on an LTS platform. The ideal target for production projects.</div>
+  <div class="how"><span class="label">How to use.</span> Migration from .NET 8 usually requires no code changes — update <code>&lt;TargetFramework&gt;</code> in <code>.csproj</code> and rebuild.</div>
+</article>
+</section>
+
+<!-- ==================== MIGRATION ==================== -->
+<section id="migration">
+<h2 class="section-title">Migration Plan</h2>
+<p>If you are moving from an older .NET version, here is a step-by-step strategy:</p>
+
+<h3>From .NET Framework 4.x to .NET 10</h3>
+<div class="adopt-card">
+  <h4>Step 1: Compatibility Audit</h4>
+  <p>Use the <code>.NET Portability Analyzer</code> to assess code compatibility. Main risks: Windows-specific APIs (registry, WCF, AppDomain).</p>
+</div>
+<div class="adopt-card">
+  <h4>Step 2: Move to .NET Standard 2.0</h4>
+  <p>Move shared libraries to <code>netstandard2.0</code> — they will work on both Framework and .NET 10.</p>
+</div>
+<div class="adopt-card">
+  <h4>Step 3: Migrate the Application to .NET 10</h4>
+  <p>Change <code>&lt;TargetFramework&gt;</code> to <code>net10.0</code>. Replace <code>Newtonsoft.Json</code> with <code>System.Text.Json</code>. Check NuGet dependencies.</p>
+</div>
+
+<h3>From .NET Core 3.1 / .NET 5–7 to .NET 10</h3>
+<div class="adopt-card">
+  <h4>Step 1: Update TargetFramework</h4>
+  <p>Change <code>&lt;TargetFramework&gt;</code> in .csproj to <code>net10.0</code>. Most code will compile without changes.</p>
+</div>
+<div class="adopt-card">
+  <h4>Step 2: Enable New Language Features</h4>
+  <p>Enable <code>&lt;Nullable&gt;enable&lt;/Nullable&gt;</code>, <code>&lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;</code>. The default C# version is 14.</p>
+</div>
+<div class="adopt-card">
+  <h4>Step 3: Gradual Refactoring</h4>
+  <p>Start with file-scoped namespaces, global usings, records for DTOs. Replace <code>lock(object)</code> with <code>lock(Lock)</code>. Enable NRT for new files.</p>
+</div>
+</section>
+
+<!-- ==================== CHEATSHEET ==================== -->
+<section id="cheatsheet">
+<h2 class="section-title">Daily Use Cheatsheet</h2>
+
+<h3>Quick Syntax</h3>
+<table class="cheat-table">
+<thead><tr><th>Task</th><th>Old Syntax</th><th>New Syntax</th><th>C#</th></tr></thead>
+<tbody>
+<tr><td>Namespace</td><td>namespace X { ... }</td><td>namespace X;</td><td>10</td></tr>
+<tr><td>Using</td><td>using X; in every file</td><td>global using X;</td><td>10</td></tr>
+<tr><td>Object creation</td><td>new List&lt;int&gt;()</td><td>new()</td><td>9</td></tr>
+<tr><td>Collection</td><td>new List&lt;int&gt; { 1, 2, 3 }</td><td>[1, 2, 3]</td><td>12</td></tr>
+<tr><td>Combine collections</td><td>list1.Concat(list2).ToList()</td><td>[..list1, ..list2]</td><td>12</td></tr>
+<tr><td>Null condition</td><td>if (x != null) x.Do()</td><td>x?.Do()</td><td>6</td></tr>
+<tr><td>Null assignment</td><td>if (x == null) x = new()</td><td>x ??= new()</td><td>8</td></tr>
+<tr><td>Switch</td><td>switch { case X: return ... }</td><td>x switch { X => ... }</td><td>8</td></tr>
+<tr><td>Pattern not null</td><td>x != null</td><td>x is not null</td><td>9</td></tr>
+<tr><td>Array slice</td><td>array.Skip(1).Take(3)</td><td>array[1..4]</td><td>8</td></tr>
+<tr><td>Last element</td><td>array[array.Length-1]</td><td>array[^1]</td><td>8</td></tr>
+<tr><td>JSON string</td><td>"{\\"name\\":\\"John\\"}"</td><td>"""{"name":"John"}"""</td><td>11</td></tr>
+<tr><td>DTO</td><td>class with Equals/GetHashCode</td><td>record Person(string Name)</td><td>9</td></tr>
+<tr><td>Constructor</td><td>class X { X(A a) { _a = a; } }</td><td>class X(A a) { }</td><td>12</td></tr>
+<tr><td>Lock</td><td>private readonly object _lock = new()</td><td>private readonly Lock _lock = new()</td><td>13</td></tr>
+<tr><td>Extension</td><td>static class with this-param</td><td>extension(T) { ... }</td><td>14</td></tr>
+</tbody>
+</table>
+
+<h3>.csproj Setup Checklist</h3>
+<pre><code class="language-xml">&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
+  &lt;PropertyGroup&gt;
+    &lt;TargetFramework&gt;net10.0&lt;/TargetFramework&gt;
+    &lt;Nullable&gt;enable&lt;/Nullable&gt;
+    &lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;
+    &lt;TreatWarningsAsErrors&gt;true&lt;/TreatWarningsAsErrors&gt;
+  &lt;/PropertyGroup&gt;
+&lt;/Project&gt;
+</code></pre>
+
+<h3>What to Use and When</h3>
+<table class="cheat-table">
+<thead><tr><th>Scenario</th><th>Recommendation</th><th>Version</th></tr></thead>
+<tbody>
+<tr><td>DTO / Value Object</td><td>record or record struct</td><td>9–10</td></tr>
+<tr><td>Service / Controller</td><td>class + primary constructor</td><td>12</td></tr>
+<tr><td>Immutable config</td><td>class with init-only setters</td><td>9</td></tr>
+<tr><td>Required fields</td><td>required keyword</td><td>11</td></tr>
+<tr><td>JSON serialization</td><td>System.Text.Json + source gen</td><td>3+ / 6</td></tr>
+<tr><td>HTTP API (new)</td><td>Minimal APIs</td><td>6+</td></tr>
+<tr><td>Caching</td><td>HybridCache</td><td>9+</td></tr>
+<tr><td>Serverless / CLI</td><td>Native AOT</td><td>8+</td></tr>
+<tr><td>Regex (performance)</td><td>[GeneratedRegex]</td><td>7+</td></tr>
+<tr><td>Time (testing)</td><td>TimeProvider</td><td>8+</td></tr>
+<tr><td>Synchronization</td><td>System.Threading.Lock</td><td>13+</td></tr>
+<tr><td>Read-only collections</td><td>FrozenDictionary / FrozenSet</td><td>8+</td></tr>
+<tr><td>Extension methods</td><td>extension blocks</td><td>14</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- ==================== SOURCES ==================== -->
+<section id="sources">
+<h2 class="section-title">Sources</h2>
+<div class="sources">
+<ul>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-version-history">Microsoft Learn — The history of C#</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-14">Microsoft Learn — What's new in C# 14</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-13">Microsoft Learn — What's new in C# 13</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-12">Microsoft Learn — What's new in C# 12</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-11">Microsoft Learn — What's new in C# 11</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-10">Microsoft Learn — What's new in C# 10</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-9">Microsoft Learn — What's new in C# 9</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-8">Microsoft Learn — What's new in C# 8</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10">Microsoft Learn — What's new in .NET 10</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9">Microsoft Learn — What's new in .NET 9</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-8">Microsoft Learn — What's new in .NET 8</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-7">Microsoft Learn — What's new in .NET 7</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-6">Microsoft Learn — What's new in .NET 6</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-5">Microsoft Learn — What's new in .NET 5</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-core-3-1">Microsoft Learn — What's new in .NET Core 3.1</a></li>
+<li><a href="https://github.com/dotnet/roslyn">GitHub — dotnet/roslyn (C# compiler)</a></li>
+<li><a href="https://github.com/dotnet/csharplang">GitHub — dotnet/csharplang (language design)</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/">Microsoft Learn — Native AOT</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/extensions/hybrid-cache">Microsoft Learn — HybridCache</a></li>
+<li><a href="https://learn.microsoft.com/en-us/dotnet/core/extensions/ai">Microsoft Learn — Microsoft.Extensions.AI</a></li>
+</ul>
+</div>
+</section>
+
+<footer>
+  <p>Author: <a href="https://x.com/alex_erygin" style="color:var(--accent);text-decoration:none;">Alex Erygin</a> · <a href="https://x.com/alex_erygin" style="color:var(--accent);text-decoration:none;">@alex_erygin</a></p>
+  <p>Document prepared: June 2026. Based on official Microsoft Learn documentation and the dotnet/roslyn, dotnet/csharplang repositories.</p>
+  <p>Current versions at time of writing: C# 14 (.NET 10, LTS, November 2025). C# 15 and .NET 11 — in preview.</p>
+</footer>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const CSHARP_KEYWORDS = new Set([
+    'abstract','async','await','base','bool','break','byte','case','catch','char',
+    'checked','class','const','continue','decimal','default','delegate','do','double',
+    'else','enum','event','explicit','extern','false','finally','fixed','float','for',
+    'foreach','goto','if','implicit','in','int','interface','internal','is','lock',
+    'long','namespace','new','null','object','operator','out','override','params',
+    'private','protected','public','readonly','ref','return','sbyte','sealed','short',
+    'sizeof','stackalloc','static','string','struct','switch','this','throw','true',
+    'try','typeof','uint','ulong','unchecked','ushort','unsafe','using','var','virtual',
+    'void','volatile','while','record','init','required','allows','extension','global',
+    'nameof','when','with','yield','file','scoped','managed','unmanaged','and','or','not'
+  ]);
+  const CSHARP_TYPES = new Set([
+    'String','Int32','Int64','Int16','Byte','Boolean','Double','Single','Decimal','Object',
+    'Task','ValueTask','List','Dictionary','HashSet','IEnumerable','IAsyncEnumerable',
+    'Span','ReadOnlySpan','Memory','Array','Exception','Action','Func','DateTime',
+    'Guid','Uri','Stream','StringBuilder','Console','ILogger','CancellationToken',
+    'DateOnly','TimeOnly','TimeProvider','Lock','FrozenDictionary','FrozenSet',
+    'JsonSerializer','JsonSerializerOptions','JsonNamingPolicy','JsonSerializerContext',
+    'Vector','BigMatrix','Buffer3','Configuration','Weather','Customer','Person',
+    'Teacher','User','Order','Product','IChatClient','ICache','MemoryCache','RedisCache',
+    'IUserService','IUserRepository','INumber','IFloatingPoint','IAddable','HybridCache',
+    'HttpResponse','StreamReader','FileStream','DistributedApplication','FakeTimeProvider',
+    'Settings','Parser','IEmbeddingGenerator','CreateUserDto','Point','Vector'
+  ]);
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+  }
+  function highlight(code, lang) {
+    let html = escapeHtml(code);
+    const stash = [];
+    const save = (frag, cls) => {
+      stash.push('<span class="tok-' + cls + '">' + frag + '</span>');
+      return '\x01S' + (stash.length - 1) + 'X\x02';
+    };
+    const KW = CSHARP_KEYWORDS;
+    const TP = CSHARP_TYPES;
+    // Comments
+    html = html.replace(/\/\/[^\n]*/g, function(m) { return save(m, 'com'); });
+    html = html.replace(/\/\*[\s\S]*?\*\//g, function(m) { return save(m, 'com'); });
+    // Strings
+    html = html.replace(/"""\$?\{?[\s\S]*?"""/g, function(m) { return save(m, 'str'); });
+    html = html.replace(/\$\$?"""[\s\S]*?"""/g, function(m) { return save(m, 'str'); });
+    html = html.replace(/@"[^"]*"/g, function(m) { return save(m, 'str'); });
+    html = html.replace(/\$?"(?:[^"\\\n]|\\.)*"/g, function(m) { return save(m, 'str'); });
+    html = html.replace(/'(?:[^'\\\n]|\\.)'/g, function(m) { return save(m, 'str'); });
+    // Numbers
+    html = html.replace(/\b(?:0x[0-9A-Fa-f_]+|0b[01_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[FfLlDdMm])?)\b/g,
+      function(m) { return save(m, 'num'); });
+    // Attributes
+    html = html.replace(/\[[^\[\]]*\]/g, function(m) { return save(m, 'attr'); });
+    // Keywords + types
+    const segments = html.split(/(\x01S\d+X\x02)/);
+    for (var i = 0; i < segments.length; i++) {
+      var seg = segments[i];
+      if (/^\x01S\d+X\x02$/.test(seg)) continue;
+      seg = seg.replace(/\b([A-Za-z_][A-Za-z0-9_]*)\b/g, function(m, w) {
+        if (KW.has(w)) return '<span class="tok-kw">' + w + '</span>';
+        if (TP.has(w)) return '<span class="tok-type">' + w + '</span>';
+        return m;
+      });
+      seg = seg.replace(/\b([A-Za-z_][A-Za-z0-9_]*)(\s*\()/g, function(m, name, paren) {
+        if (name.indexOf('<span') === 0) return m;
+        return '<span class="tok-meth">' + name + '</span>' + paren;
+      });
+      segments[i] = seg;
+    }
+    html = segments.join('');
+    return html.replace(/\x01S(\d+)X\x02/g, function(_, idx) { return stash[parseInt(idx)]; });
+  }
+  document.querySelectorAll('pre code[class*="language-"]').forEach(function(el) {
+    var m = el.className.match(/language-(\w+)/);
+    if (!m) return;
+    var lang = m[1];
+    if (lang !== 'csharp' && lang !== 'js' && lang !== 'python') return;
+    el.innerHTML = highlight(el.textContent, lang);
+  });
+  document.querySelectorAll('a[href^="#"]').forEach(function(link) {
+    link.addEventListener('click', function(e) {
+      var target = document.querySelector(link.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.pushState(null, '', link.getAttribute('href'));
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
