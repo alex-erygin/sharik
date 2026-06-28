@@ -2047,8 +2047,8 @@ app.Run();
     // Numbers
     html = html.replace(/\b(?:0x[0-9A-Fa-f_]+|0b[01_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[FfLlDdMm])?)\b/g,
       function(m) { return save(m, 'num'); });
-    // Attributes
-    html = html.replace(/\[[^\[\]]*\]/g, function(m) { return save(m, 'attr'); });
+    // Attributes — only match [...] starting with uppercase (not array indexers like [^1] or [1..4])
+    html = html.replace(/\[\s*[A-Z][^\[\]]*\]/g, function(m) { return save(m, 'attr'); });
     // Keywords + types
     const segments = html.split(/(\x01S\d+X\x02)/);
     for (var i = 0; i < segments.length; i++) {
