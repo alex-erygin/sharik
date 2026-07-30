@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CTO Dashboard — Platform Team</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+<style>
+:root {
+  /* Cyberpunk Grid — refined */
+  --bg-void: #050508;
+  --bg-deep: #0a0a0f;
+  --bg-panel: rgba(12, 12, 18, 0.85);
+  --bg-panel-solid: #0c0c12;
+  --bg-card: rgba(15, 15, 22, 0.9);
+  --text-primary: #d8d8e8;
+  --text-secondary: #7a7a95;
+  --text-dim: #50506a;
+  --neon-cyan: #00e5ff;
+  --neon-magenta: #ff2d92;
+  --neon-green: #00ff9d;
+  --neon-amber: #ffb000;
+  --neon-red: #ff3355;
+  --neon-blue: #4499ff;
+  --neon-purple: #a855ff;
+  --border-dim: rgba(0, 229, 255, 0.12);
+  --border-mid: rgba(0, 229, 255, 0.25);
+  --border-glow: rgba(0, 229, 255, 0.5);
+  --glow-cyan: 0 0 12px rgba(0, 229, 255, 0.3);
+  --glow-magenta: 0 0 12px rgba(255, 45, 146, 0.3);
+  --grid-line: rgba(0, 229, 255, 0.06);
+}
+[data-theme="light"] {
+  --bg-void: #e8e8ef;
+  --bg-deep: #d8d8e4;
+  --bg-panel: rgba(255, 255, 255, 0.9);
+  --bg-panel-solid: #ffffff;
+  --bg-card: rgba(248, 248, 252, 0.95);
+  --text-primary: #1a1a2e;
+  --text-secondary: #555570;
+  --text-dim: #8888a0;
+  --neon-cyan: #0088bb;
+  --neon-magenta: #cc0066;
+  --neon-green: #008844;
+  --neon-amber: #bb7700;
+  --neon-red: #cc2244;
+  --neon-blue: #2244cc;
+  --neon-purple: #7744bb;
+  --border-dim: rgba(0, 100, 150, 0.15);
+  --border-mid: rgba(0, 100, 150, 0.3);
+  --border-glow: rgba(0, 100, 150, 0.5);
+  --glow-cyan: 0 0 8px rgba(0, 100, 150, 0.2);
+  --grid-line: rgba(0, 100, 150, 0.1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg-void);
+  color: var(--text-primary);
+  line-height: 1.5;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── Animated grid background ── */
+#grid-bg {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 50px 50px;
+  opacity: 0;
+  transition: opacity 1.5s;
+}
+[data-theme="dark"] #grid-bg { opacity: 1; }
+
+/* (scan-line removed by user request) */
+
+/* ── 3D Scroll System ── */
+/* Perspective goes on the PARENT (body), not on cards themselves */
+.scroll-3d-parent {
+  perspective: 1200px;
+  perspective-origin: 50% 0%;
+}
+
+.chart-card, .kpi-card, .insight-card, .table-card {
+  transform-style: preserve-3d;
+  opacity: 0;
+  transform: translateY(40px) rotateX(8deg);
+  transition:
+    opacity 0.6s ease,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s ease,
+    border-color 0.3s ease;
+}
+.chart-card.in-view, .kpi-card.in-view, .insight-card.in-view, .table-card.in-view {
+  opacity: 1;
+  transform: translateY(0) rotateX(0deg);
+}
+
+/* Hover 3D tilt — desktop only */
+@media (hover: hover) {
+  .chart-card.in-view:hover, .table-card.in-view:hover {
+    transform: translateY(-4px) rotateX(2deg) rotateY(-1deg);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), var(--glow-cyan);
+    border-color: var(--border-glow);
+  }
+  .kpi-card.in-view:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: var(--glow-cyan);
+    border-color: var(--border-glow);
+  }
+}
+
+/* ── Boot Sequence ── */
+#boot-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-void);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  transition: opacity 0.6s ease;
+  gap: 16px;
+}
+#boot-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+#boot-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--neon-green);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  text-align: center;
+  min-height: 20px;
+}
+#boot-bar {
+  width: 280px;
+  height: 3px;
+  background: var(--border-dim);
+  border-radius: 2px;
+  overflow: hidden;
+}
+#boot-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+  box-shadow: var(--glow-cyan);
+  transition: width 0.2s ease;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.cursor-blink::after {
+  content: '_';
+  animation: blink 0.7s step-end infinite;
+  color: var(--neon-green);
+  margin-left: 2px;
+}
+
+/* ── Layout ── */
+.container {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 0 24px 48px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Sticky Header ── */
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg-panel);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-mid);
+  padding: 14px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.sticky-header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+  opacity: 0.4;
+}
+.header-left h1 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  color: var(--neon-cyan);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-left h1::before {
+  content: '◆';
+  color: var(--neon-magenta);
+  font-size: 12px;
+}
+.subtitle {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-secondary);
+  font-size: 11px;
+  margin-top: 3px;
+  letter-spacing: 0.5px;
+}
+
+/* ── Controls ── */
+.controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.theme-toggle, .quarter-select, .employee-btn {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--bg-card);
+  border: 1px solid var(--border-mid);
+  color: var(--text-primary);
+  padding: 8px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  transition: all 0.25s ease;
+  position: relative;
+}
+.theme-toggle:hover, .quarter-select:hover, .employee-btn:hover {
+  border-color: var(--neon-cyan);
+  box-shadow: var(--glow-cyan);
+  color: var(--neon-cyan);
+}
+.quarter-select { min-width: 140px; }
+.quarter-select option { background: var(--bg-panel-solid); }
+
+/* Employee dropdown */
+.employee-dropdown { position: relative; display: inline-block; }
+.employee-dropdown-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 4px;
+  background: var(--bg-panel-solid);
+  border: 1px solid var(--border-mid);
+  border-radius: 3px;
+  min-width: 260px;
+  max-height: 420px;
+  overflow-y: auto;
+  z-index: 200;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6), var(--glow-cyan);
+}
+.employee-dropdown-content.show { display: block; animation: dropdown-in 0.2s ease; }
+@keyframes dropdown-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.employee-dropdown-content label {
+  font-family: 'JetBrains Mono', monospace;
+  display: flex;
+  align-items: center;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border-dim);
+  transition: background 0.2s, color 0.2s;
+}
+.employee-dropdown-content label:hover {
+  background: rgba(0, 229, 255, 0.08);
+  color: var(--neon-cyan);
+}
+.employee-dropdown-content input { margin-right: 8px; accent-color: var(--neon-cyan); width: 14px; height: 14px; }
+.employee-badge {
+  display: inline-block;
+  background: var(--neon-cyan);
+  color: var(--bg-void);
+  padding: 1px 7px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  margin-left: 6px;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* ── KPI Strip ── */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 32px;
+  margin-top: 24px;
+}
+.kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  padding: 18px 16px 14px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+/* Mouse-tracking glow on kpi/insight cards — via background overlay */
+.kpi-card, .insight-card, .table-card {
+  background-image: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(0, 229, 255, 0.04), transparent 50%);
+  background-repeat: no-repeat;
+}
+/* Top neon accent line — animated gradient flow */
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta), var(--neon-cyan));
+  background-size: 200% 100%;
+  opacity: 0.6;
+  animation: gradient-flow 8s linear infinite;
+}
+@keyframes gradient-flow {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 200% 0%; }
+}
+/* Corner bracket — cyberpunk frame */
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  bottom: 6px; right: 6px;
+  width: 12px; height: 12px;
+  border-right: 2px solid var(--border-mid);
+  border-bottom: 2px solid var(--border-mid);
+  opacity: 0.5;
+}
+.kpi-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+.kpi-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+.kpi-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+
+/* ── Section Headers ── */
+section { margin-bottom: 36px; }
+section h2 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 18px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-dim);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+section h2::before {
+  content: '▸';
+  color: var(--neon-cyan);
+  font-size: 14px;
+}
+section h2 .section-id {
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  margin-left: auto;
+}
+
+/* ── Chart Cards ── */
+.charts-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+}
+/* Mouse-tracking glow — radial follows cursor inside card */
+.chart-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(0, 229, 255, 0.06), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.chart-card:hover::before {
+  opacity: 1;
+}
+/* Corner brackets — glow on hover */
+.chart-card .corner {
+  position: absolute;
+  width: 12px; height: 12px;
+  pointer-events: none;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  z-index: 1;
+}
+.chart-card .corner.tl { top: 6px; left: 6px; border-top: 1px solid var(--border-mid); border-left: 1px solid var(--border-mid); }
+.chart-card .corner.br { bottom: 6px; right: 6px; border-bottom: 1px solid var(--border-mid); border-right: 1px solid var(--border-mid); }
+.chart-card.in-view:hover .corner { border-color: var(--neon-cyan); box-shadow: var(--glow-cyan); }
+
+/* Chart scan-in reveal */
+.chart-container {
+  position: relative;
+  height: 280px;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.chart-card.in-view .chart-container {
+  clip-path: inset(0 0% 0 0);
+}
+.chart-card > * { position: relative; z-index: 1; }
+.chart-card::before { z-index: 0; }
+.chart-card h3 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-card h3::before {
+  content: '◢';
+  color: var(--neon-cyan);
+  font-size: 9px;
+}
+/* ── Tables ── */
+.table-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.table-card h3 {
+  padding: 14px 16px 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.table-card h3::before {
+  content: '◢';
+  color: var(--neon-cyan);
+  font-size: 9px;
+}
+.table-wrap { max-height: 380px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border-dim); }
+th {
+  font-family: 'JetBrains Mono', monospace;
+  position: sticky; top: 0;
+  background: var(--bg-panel-solid);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 10px;
+  color: var(--neon-cyan);
+  z-index: 5;
+}
+th:hover { background: rgba(0, 229, 255, 0.08); color: var(--neon-green); }
+th.sort-asc::after { content: ' ↑'; color: var(--neon-green); }
+th.sort-desc::after { content: ' ↓'; color: var(--neon-magenta); }
+tr { transition: background 0.2s; }
+tr:hover { background: rgba(0, 229, 255, 0.06); }
+.num { text-align: right; font-variant-numeric: tabular-nums; font-family: 'JetBrains Mono', monospace; }
+
+/* Stale MR row color coding */
+tr.stale-warn { background: rgba(255, 176, 0, 0.06); }
+tr.stale-warn:hover { background: rgba(255, 176, 0, 0.12); }
+tr.stale-dead { background: rgba(255, 51, 85, 0.08); }
+tr.stale-dead:hover { background: rgba(255, 51, 85, 0.15); }
+
+/* ── Links ── */
+a { color: var(--neon-cyan); text-decoration: none; transition: color 0.2s; }
+a:hover { color: var(--neon-green); text-decoration: underline; }
+
+/* ── Grid ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* ── Insights ── */
+.insights-grid { display: grid; gap: 12px; }
+.insight-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  padding: 16px 18px;
+  border-left: 3px solid var(--neon-blue);
+  position: relative;
+}
+.insight-card.warning { border-left-color: var(--neon-amber); }
+.insight-card.danger { border-left-color: var(--neon-red); }
+.insight-card.success { border-left-color: var(--neon-green); }
+.insight-card.info { border-left-color: var(--neon-cyan); }
+.insight-card h4 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-primary);
+}
+.insight-card p {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.insight-type-badge {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.badge-danger { background: rgba(255, 51, 85, 0.2); color: var(--neon-red); }
+.badge-warning { background: rgba(255, 176, 0, 0.2); color: var(--neon-amber); }
+.badge-success { background: rgba(0, 255, 157, 0.2); color: var(--neon-green); }
+.badge-info { background: rgba(0, 229, 255, 0.2); color: var(--neon-cyan); }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-void); }
+::-webkit-scrollbar-thumb {
+  background: var(--border-mid);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--neon-cyan); }
+
+/* ── Print ── */
+@media print {
+  #grid-bg, #scan-line { display: none; }
+  .sticky-header { position: static; }
+  .theme-toggle, .quarter-select, .employee-btn, .employee-dropdown { display: none; }
+  body { background: #fff; color: #000; }
+  .chart-card, .kpi-card, .table-card, .insight-card {
+    border: 1px solid #ccc;
+    break-inside: avoid;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .kpi-value { color: #000; }
+  section h2 { color: #000; }
+  section h2::before { color: #000; }
+}
+
+/* ── Reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ── Status Online dot (#3) ── */
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--neon-green);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  padding: 4px 10px;
+  border: 1px solid rgba(0, 255, 157, 0.2);
+  border-radius: 3px;
+  background: rgba(0, 255, 157, 0.05);
+}
+.status-dot .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--neon-green);
+  box-shadow: 0 0 8px var(--neon-green);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 8px var(--neon-green); }
+  50% { transform: scale(1.3); opacity: 0.7; box-shadow: 0 0 14px var(--neon-green); }
+}
+
+/* ── Glitch flash on title (#5) ── */
+.glitch-flash {
+  position: relative;
+  display: inline-block;
+}
+.glitch-flash.glitching::before,
+.glitch-flash.glitching::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  overflow: hidden;
+}
+.glitch-flash.glitching::before {
+  color: var(--neon-magenta);
+  animation: glitch-flash-1 0.15s steps(2) 3;
+  clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+}
+.glitch-flash.glitching::after {
+  color: var(--neon-cyan);
+  animation: glitch-flash-2 0.15s steps(2) 3;
+  clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
+}
+@keyframes glitch-flash-1 {
+  0% { transform: translate(0); } 25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); } 75% { transform: translate(-1px, 0); } 100% { transform: translate(0); }
+}
+@keyframes glitch-flash-2 {
+  0% { transform: translate(0); } 25% { transform: translate(2px, -1px); }
+  50% { transform: translate(-2px, 1px); } 75% { transform: translate(1px, 0); } 100% { transform: translate(0); }
+}
+
+/* ── Data dust canvas (#8) ── */
+#dust-canvas {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 2s;
+}
+[data-theme="dark"] #dust-canvas { opacity: 1; }
+
+/* ── KPI count-up animation (#1) ── */
+.kpi-value.counting { opacity: 0.7; }
+</style>
+</head>
+<body>
+
+<!-- Animated grid background -->
+<div id="grid-bg"></div>
+
+<!-- Data dust particles -->
+<canvas id="dust-canvas"></canvas>
+
+<!-- (scan-line removed) -->
+
+<!-- Boot Screen -->
+<div id="boot-screen">
+  <div id="boot-text" class="cursor-blink">INITIALIZING TEAM DASHBOARD</div>
+  <div id="boot-bar"><div id="boot-bar-fill"></div></div>
+</div>
+
+<!-- Sticky Header -->
+<div class="sticky-header">
+  <div class="header-left">
+    <h1><span class="glitch-flash" id="titleGlitch" data-text="CTO Dashboard — Platform Team">CTO Dashboard — Platform Team</span></h1>
+    <div class="subtitle">
+      Period: 2025-01-01 → 2026-07-29 |
+      Jira: 1421 issues · GitLab: 1385 MRs
+    </div>
+  </div>
+  <div class="controls">
+    <span class="status-dot"><span class="dot"></span>SYSTEM ONLINE</span>
+    <select class="quarter-select" id="quarterSelect" onchange="filterByQuarter()">
+      <option value="all">All time</option>
+    </select>
+    <div class="employee-dropdown">
+      <button class="employee-btn" onclick="toggleEmployeeDropdown()">
+        👥 Employees <span class="employee-badge" id="employeeCount">0</span>
+      </button>
+      <div class="employee-dropdown-content" id="employeeDropdown"></div>
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌓 Title</button>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="container scroll-3d-parent" style="opacity: 0;" id="main-content">
+
+  <!-- KPI Strip -->
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-value" id="kpiJiraTotal">1421</div>
+      <div class="kpi-label">Jira Issues</div>
+      <div class="kpi-sub" id="kpiJiraResolved">939 resolved</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-value" id="kpiGitlabTotal">1385</div>
+      <div class="kpi-label">GitLab MRs</div>
+      <div class="kpi-sub" id="kpiGitlabMerged">1204 merged</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-value" id="kpiBugs">483</div>
+      <div class="kpi-label">Bugs</div>
+      <div class="kpi-sub" id="kpiBugsPct">34.0% of all</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-value" id="kpiCycleTime">38.9</div>
+      <div class="kpi-label">Cycle Time (days)</div>
+      <div class="kpi-sub">median</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-value" id="kpiActive">437</div>
+      <div class="kpi-label">Active Now</div>
+      <div class="kpi-sub">Open + In Progress</div>
+    </div>
+  </div>
+
+  <!-- Monthly Dynamics -->
+  <section>
+    <h2>Monthly dynamics <span class="section-id">[01]</span></h2>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Jira: Created vs Resolved</h3>
+        <div class="chart-container"><canvas id="jiraMonthlyChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>GitLab: MRs Created vs Merged</h3>
+        <div class="chart-container"><canvas id="gitlabMonthlyChart"></canvas></div>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Jira: Bugs Created vs Resolved</h3>
+        <div class="chart-container"><canvas id="bugsMonthlyChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Cycle Time Trend (median days)</h3>
+        <div class="chart-container"><canvas id="cycleTimeChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Delta Block -->
+  <section id="deltaSection" style="display: none;">
+    <h2>What changed <span class="section-id">[02]</span></h2>
+    <div class="kpi-strip" id="deltaStrip"></div>
+  </section>
+
+  <!-- Throughput by Type -->
+  <section>
+    <h2>Throughput by issue type <span class="section-id">[03]</span></h2>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Resolved by Type (monthly)</h3>
+        <div class="chart-container"><canvas id="throughputChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Created by Type (monthly)</h3>
+        <div class="chart-container"><canvas id="createdByTypeChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Distributions -->
+  <section>
+    <h2>Distribution <span class="section-id">[04]</span></h2>
+    <div class="grid-2">
+      <div class="chart-card">
+        <h3>Jira by Type</h3>
+        <div class="chart-container"><canvas id="typeChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Jira by Status</h3>
+        <div class="chart-container"><canvas id="statusChart"></canvas></div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top: 18px;">
+      <div class="chart-card">
+        <h3>GitLab MRs by Project</h3>
+        <div class="chart-container"><canvas id="projectChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Top Assignees (Jira)</h3>
+        <div class="chart-container"><canvas id="assigneeChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Review Latency -->
+  <section>
+    <h2>Review Latency <span class="section-id">[05]</span></h2>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Time to First Review (median hours)</h3>
+        <div class="chart-container"><canvas id="reviewLatencyChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>MRs Without Review (%)</h3>
+        <div class="chart-container"><canvas id="noReviewChart"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card" style="margin-top: 18px;">
+      <h3>⚠ Stale MRs without review >48h</h3>
+      <div class="table-wrap">
+        <table id="staleMrsTable">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>MR</th>
+              <th>Author</th>
+              <th class="num">Age (days)</th>
+              <th class="num">Age (h)</th>
+              <th>Status</th>
+              <th>Link</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tables -->
+  <section>
+    <h2>Tables <span class="section-id">[06]</span></h2>
+    <div class="grid-2">
+      <div class="table-card">
+        <h3>Top Reporters (Jira)</h3>
+        <div class="table-wrap">
+          <table id="reportersTable">
+            <thead><tr><th>Reporter</th><th class="num">Count</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="table-card">
+        <h3>Top MR Authors (GitLab)</h3>
+        <div class="table-wrap">
+          <table id="authorsTable">
+            <thead><tr><th>Author</th><th class="num">MRs</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Insights -->
+  <section>
+    <h2>Key Insights <span class="section-id">[07]</span></h2>
+    <div class="insights-grid" id="insightsGrid"></div>
+  </section>
+</div>
+
+<script>
+const DATA = {"generated_at": "2026-07-29T16:15:43.983868", "period_start": "2025-01-01T00:00:00Z", "jira": {"monthly": {"2025-01": {"created": 42, "resolved": 10, "bugs_created": 12, "bugs_resolved": 5, "reopened": 0, "assignees": {"u.schmidt@example.com": 13, "j.park@example.com": 4, "w.tanaka@example.com": 4, "a.mercer@example.com": 3, "n.rossi@example.com": 3, "k.walsh@example.com": 3, "r.hale@example.com": 2, "z.haddad@example.com": 2, "y.lindgren@example.com": 1, "m.reyes@example.com": 1, "d.marshall@example.com": 1, "c.doyle@example.com": 1}, "reporters": {"n.rossi@example.com": 9, "d.marshall@example.com": 8, "a.mercer@example.com": 5, "q.ferreira@example.com": 3, "j.park@example.com": 3, "r.hale@example.com": 3, "d.quinn2@example.com": 3, "v.romano@example.com": 2, "j.carter@example.com": 2, "k.walsh@example.com": 2, "o.bishop@example.com": 1, "z.haddad@example.com": 1}, "cycle_time_median_days": 3.322042824074074, "cycle_time_p75_days": 8.200879629629629, "cycle_time_p90_days": 12.245783564814813}, "2026-06": {"created": 189, "resolved": 142, "bugs_created": 28, "bugs_resolved": 25, "reopened": 2, "assignees": {"u.schmidt@example.com": 12, "n.rossi@example.com": 8, "z.haddad@example.com": 8, "d.marshall@example.com": 4, "j.park@example.com": 3, "m.reyes@example.com": 2, "q.ferreira@example.com": 2, "d.quinn2@example.com": 2, "w.tanaka@example.com": 1, "t.nguyen@example.com": 1, "k.walsh@example.com": 1}, "reporters": {"d.marshall@example.com": 148, "z.haddad@example.com": 21, "n.rossi@example.com": 5, "a.mercer@example.com": 4, "q.ferreira@example.com": 3, "u.schmidt@example.com": 2, "k.owens@example.com": 2, "j.park@example.com": 2, "a.silva@example.com": 2}, "cycle_time_median_days": 109.24884837962964, "cycle_time_p75_days": 110.17478009259258, "cycle_time_p90_days": 110.18721064814815}, "2025-07": {"created": 99, "resolved": 56, "bugs_created": 19, "bugs_resolved": 13, "reopened": 1, "assignees": {"c.doyle@example.com": 18, "m.reyes@example.com": 14, "u.schmidt@example.com": 13, "r.hale@example.com": 8, "s.patel@example.com": 7, "j.park@example.com": 7, "n.rossi@example.com": 5, "z.haddad@example.com": 5, "q.ferreira@example.com": 4, "d.marshall@example.com": 4, "t.nguyen@example.com": 2, "l.moreau@example.com": 2, "m.osei@example.com": 2, "k.walsh@example.com": 1, "a.mercer@example.com": 1}, "reporters": {"d.marshall@example.com": 60, "q.ferreira@example.com": 9, "n.rossi@example.com": 8, "j.park@example.com": 6, "a.mercer@example.com": 3, "l.moreau@example.com": 3, "z.haddad@example.com": 2, "t.nguyen@example.com": 2, "u.schmidt@example.com": 2, "k.walsh@example.com": 1, "s.patel@example.com": 1, "x.delacroix@example.com": 1, "v.romano@example.com": 1}, "cycle_time_median_days": 11.513553240740741, "cycle_time_p75_days": 37.69903067129629, "cycle_time_p90_days": 126.86271990740741}, "2025-09": {"created": 115, "resolved": 69, "bugs_created": 20, "bugs_resolved": 26, "reopened": 4, "assignees": {"a.mercer@example.com": 12, "u.schmidt@example.com": 9, "r.hale@example.com": 7, "d.marshall@example.com": 6, "z.haddad@example.com": 5, "q.ferreira@example.com": 5, "m.reyes@example.com": 4, "j.park@example.com": 3, "c.doyle@example.com": 3, "t.nguyen@example.com": 2, "d.quinn2@example.com": 2, "w.tanaka@example.com": 1, "n.rossi@example.com": 1, "o.bishop@example.com": 1}, "reporters": {"d.marshall@example.com": 64, "a.mercer@example.com": 13, "q.ferreira@example.com": 11, "o.bishop@example.com": 6, "n.rossi@example.com": 5, "z.haddad@example.com": 4, "d.quinn2@example.com": 3, "u.schmidt@example.com": 2, "j.park@example.com": 2, "v.romano@example.com": 2, "a.silva@example.com": 1, "t.nguyen@example.com": 1, "b.hansen@example.com": 1}, "cycle_time_median_days": 65.93414351851852, "cycle_time_p75_days": 110.73613425925926, "cycle_time_p90_days": 175.85671759259262}, "2025-08": {"created": 48, "resolved": 82, "bugs_created": 22, "bugs_resolved": 20, "reopened": 4, "assignees": {"z.haddad@example.com": 12, "u.schmidt@example.com": 9, "d.marshall@example.com": 9, "t.nguyen@example.com": 3, "n.rossi@example.com": 3, "w.tanaka@example.com": 2, "m.reyes@example.com": 2, "t.brooks@example.com": 1, "j.park@example.com": 1, "r.hale@example.com": 1, "a.mercer@example.com": 1}, "reporters": {"z.haddad@example.com": 12, "d.marshall@example.com": 9, "q.ferreira@example.com": 6, "u.schmidt@example.com": 5, "o.bishop@example.com": 5, "n.rossi@example.com": 4, "a.mercer@example.com": 3, "l.moreau@example.com": 2, "a.silva@example.com": 1, "t.nguyen@example.com": 1}, "cycle_time_median_days": 43.86315393518519, "cycle_time_p75_days": 48.49217013888889, "cycle_time_p90_days": 85.35118750000001}, "2025-04": {"created": 33, "resolved": 29, "bugs_created": 14, "bugs_resolved": 16, "reopened": 0, "assignees": {"u.schmidt@example.com": 13, "r.hale@example.com": 4, "n.rossi@example.com": 3, "q.ferreira@example.com": 2, "j.park@example.com": 2, "m.reyes@example.com": 2, "d.marshall@example.com": 1, "s.patel@example.com": 1, "c.doyle@example.com": 1, "z.haddad@example.com": 1}, "reporters": {"q.ferreira@example.com": 9, "r.hale@example.com": 5, "d.marshall@example.com": 5, "z.haddad@example.com": 4, "u.schmidt@example.com": 3, "n.rossi@example.com": 3, "d.quinn2@example.com": 2, "b.hansen@example.com": 1, "j.park@example.com": 1}, "cycle_time_median_days": 17.68199074074074, "cycle_time_p75_days": 37.93547453703704, "cycle_time_p90_days": 69.31768518518518}, "2025-02": {"created": 35, "resolved": 10, "bugs_created": 12, "bugs_resolved": 3, "reopened": 0, "assignees": {"u.schmidt@example.com": 7, "d.marshall@example.com": 5, "j.park@example.com": 4, "a.mercer@example.com": 4, "g.foster@example.com": 3, "w.tanaka@example.com": 3, "m.reyes@example.com": 2, "q.ferreira@example.com": 1, "k.walsh@example.com": 1, "c.doyle@example.com": 1, "z.haddad@example.com": 1, "f.okafor@example.com": 1}, "reporters": {"n.rossi@example.com": 7, "a.mercer@example.com": 6, "j.park@example.com": 4, "g.foster@example.com": 3, "q.ferreira@example.com": 3, "u.schmidt@example.com": 2, "f.okafor@example.com": 2, "n.ibarra@example.com": 2, "z.haddad@example.com": 2, "k.walsh@example.com": 1, "o.bishop@example.com": 1, "d.quinn2@example.com": 1, "t.nguyen@example.com": 1}, "cycle_time_median_days": 7.151938657407408, "cycle_time_p75_days": 13.82349537037037, "cycle_time_p90_days": 17.185175925925922}, "2025-05": {"created": 45, "resolved": 20, "bugs_created": 15, "bugs_resolved": 3, "reopened": 0, "assignees": {"u.schmidt@example.com": 11, "j.park@example.com": 8, "z.haddad@example.com": 4, "q.ferreira@example.com": 3, "d.marshall@example.com": 2, "m.reyes@example.com": 2, "r.hale@example.com": 2, "a.mercer@example.com": 2, "n.rossi@example.com": 1, "c.doyle@example.com": 1, "k.walsh@example.com": 1, "t.nguyen@example.com": 1, "w.tanaka@example.com": 1}, "reporters": {"a.mercer@example.com": 12, "q.ferreira@example.com": 7, "j.park@example.com": 6, "z.haddad@example.com": 5, "n.rossi@example.com": 5, "u.schmidt@example.com": 3, "k.walsh@example.com": 2, "m.reyes@example.com": 2, "b.hansen@example.com": 1, "d.marshall@example.com": 1, "y.lindgren@example.com": 1}, "cycle_time_median_days": 7.080462962962963, "cycle_time_p75_days": 62.540703125, "cycle_time_p90_days": 84.32562615740744}, "2025-11": {"created": 64, "resolved": 36, "bugs_created": 22, "bugs_resolved": 18, "reopened": 0, "assignees": {"u.schmidt@example.com": 15, "d.marshall@example.com": 15, "t.nguyen@example.com": 5, "c.doyle@example.com": 4, "a.mercer@example.com": 4, "z.haddad@example.com": 3, "k.walsh@example.com": 3, "r.hale@example.com": 3, "n.rossi@example.com": 3, "q.ferreira@example.com": 2, "j.park@example.com": 1}, "reporters": {"a.mercer@example.com": 17, "n.rossi@example.com": 13, "z.haddad@example.com": 7, "a.silva@example.com": 5, "o.bishop@example.com": 5, "d.quinn2@example.com": 5, "q.ferreira@example.com": 4, "d.marshall@example.com": 3, "u.schmidt@example.com": 2, "k.walsh@example.com": 1, "t.nguyen@example.com": 1, "b.hansen@example.com": 1}, "cycle_time_median_days": 32.83070023148148, "cycle_time_p75_days": 93.01133680555554, "cycle_time_p90_days": 166.42743055555553}, "2026-05": {"created": 41, "resolved": 35, "bugs_created": 23, "bugs_resolved": 22, "reopened": 0, "assignees": {"u.schmidt@example.com": 7, "d.marshall@example.com": 6, "z.haddad@example.com": 4, "n.rossi@example.com": 4, "m.reyes@example.com": 4, "q.ferreira@example.com": 2, "a.mercer@example.com": 1, "d.quinn2@example.com": 1, "c.doyle@example.com": 1, "k.walsh@example.com": 1, "w.tanaka@example.com": 1, "r.hale@example.com": 1}, "reporters": {"n.rossi@example.com": 10, "q.ferreira@example.com": 8, "a.silva@example.com": 5, "z.haddad@example.com": 5, "a.mercer@example.com": 4, "u.schmidt@example.com": 4, "d.quinn2@example.com": 3, "k.walsh@example.com": 1, "y.lindgren@example.com": 1}, "cycle_time_median_days": 15.638842592592592, "cycle_time_p75_days": 45.16280092592592, "cycle_time_p90_days": 182.5324189814815}, "2025-03": {"created": 67, "resolved": 23, "bugs_created": 25, "bugs_resolved": 8, "reopened": 0, "assignees": {"u.schmidt@example.com": 19, "g.foster@example.com": 8, "c.doyle@example.com": 7, "q.ferreira@example.com": 5, "z.haddad@example.com": 5, "j.park@example.com": 4, "a.mercer@example.com": 2, "w.tanaka@example.com": 2, "o.bishop@example.com": 1, "m.reyes@example.com": 1, "k.walsh@example.com": 1, "d.marshall@example.com": 1}, "reporters": {"d.marshall@example.com": 17, "z.haddad@example.com": 14, "g.foster@example.com": 8, "n.rossi@example.com": 8, "q.ferreira@example.com": 6, "u.schmidt@example.com": 5, "o.bishop@example.com": 4, "a.mercer@example.com": 2, "j.park@example.com": 2, "r.stone2@example.com": 1}, "cycle_time_median_days": 4.947071759259259, "cycle_time_p75_days": 29.309646990740738, "cycle_time_p90_days": 40.936337962962966}, "2025-06": {"created": 106, "resolved": 27, "bugs_created": 19, "bugs_resolved": 9, "reopened": 0, "assignees": {"u.schmidt@example.com": 19, "r.hale@example.com": 10, "d.marshall@example.com": 8, "j.park@example.com": 3, "n.rossi@example.com": 3, "m.reyes@example.com": 3, "q.ferreira@example.com": 3, "a.mercer@example.com": 2, "k.walsh@example.com": 2, "d.quinn2@example.com": 1, "z.haddad@example.com": 1}, "reporters": {"d.marshall@example.com": 62, "d.quinn2@example.com": 15, "n.rossi@example.com": 13, "q.ferreira@example.com": 5, "j.park@example.com": 4, "z.haddad@example.com": 2, "u.schmidt@example.com": 2, "s.patel@example.com": 1, "a.mercer@example.com": 1, "k.walsh@example.com": 1}, "cycle_time_median_days": 15.620023148148148, "cycle_time_p75_days": 50.78674189814815, "cycle_time_p90_days": 107.603162037037}, "2025-12": {"created": 45, "resolved": 43, "bugs_created": 26, "bugs_resolved": 16, "reopened": 1, "assignees": {"u.schmidt@example.com": 12, "n.rossi@example.com": 8, "d.marshall@example.com": 7, "r.hale@example.com": 4, "m.reyes@example.com": 3, "q.ferreira@example.com": 1, "k.walsh@example.com": 1, "s.patel@example.com": 1, "j.park@example.com": 1, "w.tanaka@example.com": 1, "d.quinn2@example.com": 1, "t.nguyen@example.com": 1}, "reporters": {"n.rossi@example.com": 16, "q.ferreira@example.com": 11, "u.schmidt@example.com": 9, "d.marshall@example.com": 2, "a.silva@example.com": 2, "a.mercer@example.com": 1, "j.park@example.com": 1, "k.walsh@example.com": 1, "p.novak@example.com": 1, "t.nguyen@example.com": 1}, "cycle_time_median_days": 83.84447916666667, "cycle_time_p75_days": 105.76523148148148, "cycle_time_p90_days": 179.68957175925914}, "2026-04": {"created": 103, "resolved": 81, "bugs_created": 49, "bugs_resolved": 36, "reopened": 1, "assignees": {"u.schmidt@example.com": 28, "z.haddad@example.com": 16, "n.rossi@example.com": 10, "d.marshall@example.com": 9, "m.reyes@example.com": 9, "k.walsh@example.com": 8, "a.mercer@example.com": 4, "q.ferreira@example.com": 4, "r.hale@example.com": 3, "s.patel@example.com": 2, "a.silva@example.com": 2, "t.nguyen@example.com": 1, "c.doyle@example.com": 1}, "reporters": {"d.marshall@example.com": 30, "z.haddad@example.com": 24, "n.rossi@example.com": 12, "q.ferreira@example.com": 10, "k.walsh@example.com": 7, "a.silva@example.com": 5, "a.mercer@example.com": 4, "o.bishop@example.com": 3, "v.romano@example.com": 2, "j.park@example.com": 2, "t.nguyen@example.com": 1, "u.schmidt@example.com": 1, "d.quinn2@example.com": 1, "h.brandt@example.com": 1}, "cycle_time_median_days": 27.68482638888889, "cycle_time_p75_days": 79.95969907407408, "cycle_time_p90_days": 220.80547453703704}, "2026-02": {"created": 50, "resolved": 45, "bugs_created": 29, "bugs_resolved": 28, "reopened": 3, "assignees": {"u.schmidt@example.com": 15, "n.rossi@example.com": 8, "d.marshall@example.com": 6, "z.haddad@example.com": 4, "t.nguyen@example.com": 2, "j.park@example.com": 2, "k.walsh@example.com": 2, "q.ferreira@example.com": 2, "d.quinn2@example.com": 1, "r.hale@example.com": 1, "m.reyes@example.com": 1, "c.doyle@example.com": 1}, "reporters": {"n.rossi@example.com": 20, "z.haddad@example.com": 7, "o.bishop@example.com": 6, "a.mercer@example.com": 5, "q.ferreira@example.com": 4, "a.silva@example.com": 2, "d.quinn2@example.com": 2, "d.marshall@example.com": 1, "u.schmidt@example.com": 1, "j.park@example.com": 1, "k.walsh@example.com": 1}, "cycle_time_median_days": 24.79576388888889, "cycle_time_p75_days": 97.79427083333333, "cycle_time_p90_days": 176.86975462962965}, "2025-10": {"created": 81, "resolved": 53, "bugs_created": 58, "bugs_resolved": 42, "reopened": 0, "assignees": {"u.schmidt@example.com": 41, "k.walsh@example.com": 8, "n.rossi@example.com": 8, "q.ferreira@example.com": 6, "d.marshall@example.com": 5, "z.haddad@example.com": 3, "w.tanaka@example.com": 2, "c.doyle@example.com": 2, "a.mercer@example.com": 2, "r.hale@example.com": 2, "t.nguyen@example.com": 1}, "reporters": {"n.rossi@example.com": 26, "q.ferreira@example.com": 21, "z.haddad@example.com": 11, "d.marshall@example.com": 7, "u.schmidt@example.com": 6, "k.walsh@example.com": 4, "a.mercer@example.com": 2, "e.morgan@example.com": 1, "t.nguyen@example.com": 1, "v.romano@example.com": 1, "l.fischer@example.com": 1}, "cycle_time_median_days": 4.838090277777778, "cycle_time_p75_days": 18.804953703703703, "cycle_time_p90_days": 106.24365046296289}, "2026-07": {"created": 51, "resolved": 84, "bugs_created": 29, "bugs_resolved": 46, "reopened": 2, "assignees": {"z.haddad@example.com": 8, "u.schmidt@example.com": 8, "s.nakamura@example.com": 8, "n.rossi@example.com": 6, "k.walsh@example.com": 6, "r.hale@example.com": 3, "q.ferreira@example.com": 3, "c.doyle@example.com": 3, "d.marshall@example.com": 2, "j.park@example.com": 2, "t.nguyen@example.com": 1}, "reporters": {"z.haddad@example.com": 15, "q.ferreira@example.com": 11, "a.silva@example.com": 8, "k.walsh@example.com": 7, "n.rossi@example.com": 2, "t.nguyen@example.com": 2, "d.marshall@example.com": 2, "u.schmidt@example.com": 2, "k.owens@example.com": 1, "j.park@example.com": 1}, "cycle_time_median_days": 69.1166550925926, "cycle_time_p75_days": 90.96490162037037, "cycle_time_p90_days": 163.05885300925934}, "2026-01": {"created": 38, "resolved": 40, "bugs_created": 17, "bugs_resolved": 12, "reopened": 0, "assignees": {"u.schmidt@example.com": 9, "k.walsh@example.com": 9, "n.rossi@example.com": 8, "z.haddad@example.com": 3, "t.nguyen@example.com": 1, "q.ferreira@example.com": 1, "d.marshall@example.com": 1, "c.doyle@example.com": 1}, "reporters": {"n.rossi@example.com": 15, "k.walsh@example.com": 11, "u.schmidt@example.com": 2, "q.ferreira@example.com": 2, "d.marshall@example.com": 2, "a.mercer@example.com": 2, "t.nguyen@example.com": 1, "d.quinn2@example.com": 1, "z.haddad@example.com": 1, "i.kovacs@example.com": 1}, "cycle_time_median_days": 102.89892939814814, "cycle_time_p75_days": 111.46225694444445, "cycle_time_p90_days": 131.09094907407408}, "2026-03": {"created": 169, "resolved": 54, "bugs_created": 44, "bugs_resolved": 35, "reopened": 3, "assignees": {"u.schmidt@example.com": 31, "r.hale@example.com": 30, "j.park@example.com": 9, "z.haddad@example.com": 5, "n.rossi@example.com": 5, "w.tanaka@example.com": 3, "q.ferreira@example.com": 3, "d.marshall@example.com": 1, "s.patel@example.com": 1, "c.doyle@example.com": 1, "t.nguyen@example.com": 1}, "reporters": {"d.marshall@example.com": 106, "q.ferreira@example.com": 16, "n.rossi@example.com": 16, "a.mercer@example.com": 15, "z.haddad@example.com": 10, "j.park@example.com": 2, "k.walsh@example.com": 1, "t.nguyen@example.com": 1, "k.owens@example.com": 1, "s.nakamura@example.com": 1}, "cycle_time_median_days": 6.004762731481481, "cycle_time_p75_days": 44.83000578703704, "cycle_time_p90_days": 121.01815046296298}}, "quarterly": {"2025-Q1": {"created": 144, "resolved": 43, "bugs_created": 49, "bugs_resolved": 16, "reopened": 0, "assignees": {"u.schmidt@example.com": 39, "j.park@example.com": 12, "g.foster@example.com": 11, "w.tanaka@example.com": 9, "a.mercer@example.com": 9, "c.doyle@example.com": 9, "z.haddad@example.com": 8, "d.marshall@example.com": 7, "q.ferreira@example.com": 6, "k.walsh@example.com": 5, "m.reyes@example.com": 4, "n.rossi@example.com": 3, "r.hale@example.com": 2, "y.lindgren@example.com": 1, "f.okafor@example.com": 1, "o.bishop@example.com": 1}, "reporters": {"d.marshall@example.com": 25, "n.rossi@example.com": 24, "z.haddad@example.com": 17, "a.mercer@example.com": 13, "q.ferreira@example.com": 12, "g.foster@example.com": 11, "j.park@example.com": 9, "u.schmidt@example.com": 7, "o.bishop@example.com": 6, "d.quinn2@example.com": 4, "r.hale@example.com": 3, "k.walsh@example.com": 3, "v.romano@example.com": 2, "j.carter@example.com": 2, "f.okafor@example.com": 2, "n.ibarra@example.com": 2, "t.nguyen@example.com": 1, "r.stone2@example.com": 1}, "cycle_time_median_days": 3.993125, "cycle_time_p75_days": 16.020578703703702, "cycle_time_p90_days": 30.223162037037035}, "2026-Q2": {"created": 333, "resolved": 258, "bugs_created": 100, "bugs_resolved": 83, "reopened": 3, "assignees": {"u.schmidt@example.com": 47, "z.haddad@example.com": 28, "n.rossi@example.com": 22, "d.marshall@example.com": 19, "m.reyes@example.com": 15, "k.walsh@example.com": 10, "q.ferreira@example.com": 8, "a.mercer@example.com": 5, "r.hale@example.com": 4, "d.quinn2@example.com": 3, "j.park@example.com": 3, "t.nguyen@example.com": 2, "s.patel@example.com": 2, "c.doyle@example.com": 2, "a.silva@example.com": 2, "w.tanaka@example.com": 2}, "reporters": {"d.marshall@example.com": 178, "z.haddad@example.com": 50, "n.rossi@example.com": 27, "q.ferreira@example.com": 21, "a.mercer@example.com": 12, "a.silva@example.com": 12, "k.walsh@example.com": 8, "u.schmidt@example.com": 7, "j.park@example.com": 4, "d.quinn2@example.com": 4, "o.bishop@example.com": 3, "v.romano@example.com": 2, "k.owens@example.com": 2, "t.nguyen@example.com": 1, "h.brandt@example.com": 1, "y.lindgren@example.com": 1}, "cycle_time_median_days": 98.80174189814815, "cycle_time_p75_days": 110.17376157407406, "cycle_time_p90_days": 167.78550115740748}, "2025-Q3": {"created": 262, "resolved": 207, "bugs_created": 61, "bugs_resolved": 59, "reopened": 9, "assignees": {"u.schmidt@example.com": 31, "z.haddad@example.com": 22, "c.doyle@example.com": 21, "m.reyes@example.com": 20, "d.marshall@example.com": 19, "r.hale@example.com": 16, "a.mercer@example.com": 14, "j.park@example.com": 11, "q.ferreira@example.com": 9, "n.rossi@example.com": 9, "s.patel@example.com": 7, "t.nguyen@example.com": 7, "w.tanaka@example.com": 3, "l.moreau@example.com": 2, "m.osei@example.com": 2, "d.quinn2@example.com": 2, "k.walsh@example.com": 1, "t.brooks@example.com": 1, "o.bishop@example.com": 1}, "reporters": {"d.marshall@example.com": 133, "q.ferreira@example.com": 26, "a.mercer@example.com": 19, "z.haddad@example.com": 18, "n.rossi@example.com": 17, "o.bishop@example.com": 11, "u.schmidt@example.com": 9, "j.park@example.com": 8, "l.moreau@example.com": 5, "t.nguyen@example.com": 4, "v.romano@example.com": 3, "d.quinn2@example.com": 3, "a.silva@example.com": 2, "k.walsh@example.com": 1, "s.patel@example.com": 1, "x.delacroix@example.com": 1, "b.hansen@example.com": 1}, "cycle_time_median_days": 43.96401620370371, "cycle_time_p75_days": 67.85497685185186, "cycle_time_p90_days": 163.01815740740741}, "2025-Q2": {"created": 184, "resolved": 76, "bugs_created": 48, "bugs_resolved": 28, "reopened": 0, "assignees": {"u.schmidt@example.com": 43, "r.hale@example.com": 16, "j.park@example.com": 13, "d.marshall@example.com": 11, "q.ferreira@example.com": 8, "m.reyes@example.com": 7, "n.rossi@example.com": 7, "z.haddad@example.com": 6, "a.mercer@example.com": 4, "k.walsh@example.com": 3, "c.doyle@example.com": 2, "s.patel@example.com": 1, "t.nguyen@example.com": 1, "w.tanaka@example.com": 1, "d.quinn2@example.com": 1}, "reporters": {"d.marshall@example.com": 68, "n.rossi@example.com": 21, "q.ferreira@example.com": 21, "d.quinn2@example.com": 17, "a.mercer@example.com": 13, "z.haddad@example.com": 11, "j.park@example.com": 11, "u.schmidt@example.com": 8, "r.hale@example.com": 5, "k.walsh@example.com": 3, "b.hansen@example.com": 2, "m.reyes@example.com": 2, "y.lindgren@example.com": 1, "s.patel@example.com": 1}, "cycle_time_median_days": 17.26310185185185, "cycle_time_p75_days": 52.05303819444444, "cycle_time_p90_days": 80.9728587962963}, "2025-Q4": {"created": 190, "resolved": 132, "bugs_created": 106, "bugs_resolved": 76, "reopened": 1, "assignees": {"u.schmidt@example.com": 68, "d.marshall@example.com": 27, "n.rossi@example.com": 19, "k.walsh@example.com": 12, "q.ferreira@example.com": 9, "r.hale@example.com": 9, "t.nguyen@example.com": 7, "z.haddad@example.com": 6, "c.doyle@example.com": 6, "a.mercer@example.com": 6, "w.tanaka@example.com": 3, "m.reyes@example.com": 3, "j.park@example.com": 2, "s.patel@example.com": 1, "d.quinn2@example.com": 1}, "reporters": {"n.rossi@example.com": 55, "q.ferreira@example.com": 36, "a.mercer@example.com": 20, "z.haddad@example.com": 18, "u.schmidt@example.com": 17, "d.marshall@example.com": 12, "a.silva@example.com": 7, "k.walsh@example.com": 6, "o.bishop@example.com": 5, "d.quinn2@example.com": 5, "t.nguyen@example.com": 3, "e.morgan@example.com": 1, "v.romano@example.com": 1, "l.fischer@example.com": 1, "b.hansen@example.com": 1, "j.park@example.com": 1, "p.novak@example.com": 1}, "cycle_time_median_days": 18.946203703703702, "cycle_time_p75_days": 94.39112557870371, "cycle_time_p90_days": 138.81209259259273}, "2026-Q1": {"created": 257, "resolved": 139, "bugs_created": 90, "bugs_resolved": 75, "reopened": 6, "assignees": {"u.schmidt@example.com": 55, "r.hale@example.com": 31, "n.rossi@example.com": 21, "z.haddad@example.com": 12, "k.walsh@example.com": 11, "j.park@example.com": 11, "d.marshall@example.com": 8, "q.ferreira@example.com": 6, "t.nguyen@example.com": 4, "c.doyle@example.com": 3, "w.tanaka@example.com": 3, "d.quinn2@example.com": 1, "m.reyes@example.com": 1, "s.patel@example.com": 1}, "reporters": {"d.marshall@example.com": 109, "n.rossi@example.com": 51, "q.ferreira@example.com": 22, "a.mercer@example.com": 22, "z.haddad@example.com": 18, "k.walsh@example.com": 13, "o.bishop@example.com": 6, "u.schmidt@example.com": 3, "d.quinn2@example.com": 3, "j.park@example.com": 3, "t.nguyen@example.com": 2, "a.silva@example.com": 2, "i.kovacs@example.com": 1, "k.owens@example.com": 1, "s.nakamura@example.com": 1}, "cycle_time_median_days": 21.26630787037037, "cycle_time_p75_days": 107.53688078703703, "cycle_time_p90_days": 131.09402083333333}, "2026-Q3": {"created": 51, "resolved": 84, "bugs_created": 29, "bugs_resolved": 46, "reopened": 2, "assignees": {"z.haddad@example.com": 8, "u.schmidt@example.com": 8, "s.nakamura@example.com": 8, "n.rossi@example.com": 6, "k.walsh@example.com": 6, "r.hale@example.com": 3, "q.ferreira@example.com": 3, "c.doyle@example.com": 3, "d.marshall@example.com": 2, "j.park@example.com": 2, "t.nguyen@example.com": 1}, "reporters": {"z.haddad@example.com": 15, "q.ferreira@example.com": 11, "a.silva@example.com": 8, "k.walsh@example.com": 7, "n.rossi@example.com": 2, "t.nguyen@example.com": 2, "d.marshall@example.com": 2, "u.schmidt@example.com": 2, "k.owens@example.com": 1, "j.park@example.com": 1}, "cycle_time_median_days": 69.1166550925926, "cycle_time_p75_days": 90.96490162037037, "cycle_time_p90_days": 163.05885300925934}}, "by_type": {"User Story": 163, "Bug": 483, "Sub-task": 45, "Task": 78, "Epic": 170, "QATask": 33, "DEVTask": 401, "AnalysTask": 48}, "by_status": {"Closed": 785, "Open": 414, "In Progress": 23, "Done": 124, "IN REQUIREMENTS": 8, "REQUIREMENTS DONE": 20, "Reopened": 2, "Ready for QA": 25, "READY FOR RELEASE": 3, "Review": 8, "IN DEVELOPMENT": 4, "IN QA": 5}, "by_priority": {"Medium": 1327, "Low": 18, "High": 74, "Blocker": 1, "Lowest": 1}, "by_assignee": {"u.schmidt@example.com": 291, "d.marshall@example.com": 93, "z.haddad@example.com": 90, "n.rossi@example.com": 87, "r.hale@example.com": 81, "j.park@example.com": 54, "m.reyes@example.com": 50, "q.ferreira@example.com": 49, "k.walsh@example.com": 48, "c.doyle@example.com": 46, "a.mercer@example.com": 38, "t.nguyen@example.com": 22, "w.tanaka@example.com": 21, "s.patel@example.com": 12, "g.foster@example.com": 11, "d.quinn2@example.com": 8, "s.nakamura@example.com": 8, "o.bishop@example.com": 2, "l.moreau@example.com": 2, "m.osei@example.com": 2}, "by_reporter": {"d.marshall@example.com": 527, "n.rossi@example.com": 197, "q.ferreira@example.com": 149, "z.haddad@example.com": 147, "a.mercer@example.com": 99, "u.schmidt@example.com": 53, "k.walsh@example.com": 41, "j.park@example.com": 37, "d.quinn2@example.com": 36, "o.bishop@example.com": 31, "a.silva@example.com": 31, "t.nguyen@example.com": 13, "g.foster@example.com": 11, "r.hale@example.com": 8, "v.romano@example.com": 8, "l.moreau@example.com": 5, "b.hansen@example.com": 4, "k.owens@example.com": 4, "j.carter@example.com": 2, "f.okafor@example.com": 2}, "employees": {"u.schmidt@example.com": {"monthly": {"2025-01": {"created": 13, "resolved": 4, "bugs_created": 6, "bugs_resolved": 3}, "2025-08": {"created": 9, "resolved": 9, "bugs_created": 4, "bugs_resolved": 3}, "2025-04": {"created": 13, "resolved": 17, "bugs_created": 8, "bugs_resolved": 12}, "2025-02": {"created": 7, "resolved": 3, "bugs_created": 5, "bugs_resolved": 1}, "2025-09": {"created": 9, "resolved": 25, "bugs_created": 6, "bugs_resolved": 17}, "2025-03": {"created": 19, "resolved": 6, "bugs_created": 10, "bugs_resolved": 1}, "2025-12": {"created": 12, "resolved": 21, "bugs_created": 7, "bugs_resolved": 13}, "2025-06": {"created": 19, "resolved": 8, "bugs_created": 12, "bugs_resolved": 6}, "2025-05": {"created": 11, "resolved": 6, "bugs_created": 4, "bugs_resolved": 2}, "2025-07": {"created": 13, "resolved": 11, "bugs_created": 7, "bugs_resolved": 5}, "2026-07": {"created": 8, "resolved": 16, "bugs_created": 7, "bugs_resolved": 10}, "2026-02": {"created": 15, "resolved": 10, "bugs_created": 11, "bugs_resolved": 7}, "2026-06": {"created": 12, "resolved": 13, "bugs_created": 6, "bugs_resolved": 7}, "2025-11": {"created": 15, "resolved": 16, "bugs_created": 9, "bugs_resolved": 15}, "2026-01": {"created": 9, "resolved": 10, "bugs_created": 7, "bugs_resolved": 8}, "2026-03": {"created": 31, "resolved": 33, "bugs_created": 24, "bugs_resolved": 25}, "2025-10": {"created": 41, "resolved": 23, "bugs_created": 36, "bugs_resolved": 23}, "2026-04": {"created": 28, "resolved": 30, "bugs_created": 19, "bugs_resolved": 22}, "2026-05": {"created": 7, "resolved": 11, "bugs_created": 6, "bugs_resolved": 9}}, "total_created": 291, "total_resolved": 272}, "r.hale@example.com": {"monthly": {"2025-01": {"created": 2, "resolved": 0, "bugs_created": 2, "bugs_resolved": 0}, "2026-06": {"created": 0, "resolved": 31, "bugs_created": 0, "bugs_resolved": 3}, "2025-04": {"created": 4, "resolved": 1, "bugs_created": 1, "bugs_resolved": 0}, "2025-06": {"created": 10, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-05": {"created": 2, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-12": {"created": 4, "resolved": 4, "bugs_created": 4, "bugs_resolved": 1}, "2025-08": {"created": 1, "resolved": 10, "bugs_created": 1, "bugs_resolved": 0}, "2025-07": {"created": 8, "resolved": 1, "bugs_created": 1, "bugs_resolved": 0}, "2025-09": {"created": 7, "resolved": 7, "bugs_created": 2, "bugs_resolved": 1}, "2025-11": {"created": 3, "resolved": 3, "bugs_created": 3, "bugs_resolved": 0}, "2025-10": {"created": 2, "resolved": 0, "bugs_created": 2, "bugs_resolved": 0}, "2026-01": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 1}, "2026-02": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2026-03": {"created": 30, "resolved": 0, "bugs_created": 3, "bugs_resolved": 0}, "2026-04": {"created": 3, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2026-07": {"created": 3, "resolved": 1, "bugs_created": 3, "bugs_resolved": 0}, "2026-05": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 81, "total_resolved": 63}, "j.park@example.com": {"monthly": {"2025-01": {"created": 4, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-07": {"created": 7, "resolved": 9, "bugs_created": 0, "bugs_resolved": 0}, "2025-02": {"created": 4, "resolved": 5, "bugs_created": 0, "bugs_resolved": 0}, "2025-03": {"created": 4, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-08": {"created": 1, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2025-04": {"created": 2, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2025-05": {"created": 8, "resolved": 5, "bugs_created": 0, "bugs_resolved": 0}, "2025-06": {"created": 3, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2025-10": {"created": 0, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2025-09": {"created": 3, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-11": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-12": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-02": {"created": 2, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-04": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-03": {"created": 9, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2026-07": {"created": 2, "resolved": 1, "bugs_created": 1, "bugs_resolved": 0}, "2026-06": {"created": 3, "resolved": 8, "bugs_created": 0, "bugs_resolved": 0}, "2026-05": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 54, "total_resolved": 49}, "w.tanaka@example.com": {"monthly": {"2025-01": {"created": 4, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-07": {"created": 0, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2026-05": {"created": 1, "resolved": 1, "bugs_created": 1, "bugs_resolved": 1}, "2025-02": {"created": 3, "resolved": 1, "bugs_created": 2, "bugs_resolved": 1}, "2025-03": {"created": 2, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-05": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-06": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-08": {"created": 2, "resolved": 0, "bugs_created": 2, "bugs_resolved": 0}, "2025-09": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-10": {"created": 2, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-12": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2026-03": {"created": 3, "resolved": 1, "bugs_created": 3, "bugs_resolved": 1}, "2026-07": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 1}, "2026-06": {"created": 1, "resolved": 1, "bugs_created": 1, "bugs_resolved": 1}}, "total_created": 21, "total_resolved": 9}, "y.lindgren@example.com": {"monthly": {"2025-01": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-09": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 1, "total_resolved": 1}, "m.reyes@example.com": {"monthly": {"2025-01": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-02": {"created": 2, "resolved": 0, "bugs_created": 2, "bugs_resolved": 0}, "2025-03": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-06": {"created": 3, "resolved": 1, "bugs_created": 1, "bugs_resolved": 0}, "2025-04": {"created": 2, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-09": {"created": 4, "resolved": 5, "bugs_created": 2, "bugs_resolved": 0}, "2025-05": {"created": 2, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2026-04": {"created": 9, "resolved": 5, "bugs_created": 0, "bugs_resolved": 0}, "2025-07": {"created": 14, "resolved": 2, "bugs_created": 2, "bugs_resolved": 1}, "2025-08": {"created": 2, "resolved": 9, "bugs_created": 2, "bugs_resolved": 1}, "2025-10": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 1}, "2025-12": {"created": 3, "resolved": 1, "bugs_created": 1, "bugs_resolved": 0}, "2026-03": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-02": {"created": 1, "resolved": 1, "bugs_created": 1, "bugs_resolved": 1}, "2026-07": {"created": 0, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2026-05": {"created": 4, "resolved": 3, "bugs_created": 3, "bugs_resolved": 0}, "2026-06": {"created": 2, "resolved": 1, "bugs_created": 1, "bugs_resolved": 0}}, "total_created": 50, "total_resolved": 33}, "d.marshall@example.com": {"monthly": {"2025-01": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-02": {"created": 5, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-03": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-08": {"created": 9, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-04": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-05": {"created": 2, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-06": {"created": 8, "resolved": 1, "bugs_created": 1, "bugs_resolved": 0}, "2025-09": {"created": 6, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2025-11": {"created": 15, "resolved": 2, "bugs_created": 1, "bugs_resolved": 0}, "2026-07": {"created": 2, "resolved": 7, "bugs_created": 2, "bugs_resolved": 1}, "2025-07": {"created": 4, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-05": {"created": 6, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-12": {"created": 7, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2026-01": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-06": {"created": 4, "resolved": 3, "bugs_created": 1, "bugs_resolved": 0}, "2025-10": {"created": 5, "resolved": 1, "bugs_created": 1, "bugs_resolved": 0}, "2026-03": {"created": 1, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2026-02": {"created": 6, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2026-04": {"created": 9, "resolved": 1, "bugs_created": 4, "bugs_resolved": 0}}, "total_created": 93, "total_resolved": 28}, "a.mercer@example.com": {"monthly": {"2025-01": {"created": 3, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-11": {"created": 4, "resolved": 5, "bugs_created": 0, "bugs_resolved": 0}, "2025-02": {"created": 4, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-04": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-03": {"created": 2, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-02": {"created": 0, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-05": {"created": 2, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-04": {"created": 4, "resolved": 2, "bugs_created": 1, "bugs_resolved": 0}, "2025-06": {"created": 2, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-09": {"created": 12, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-07": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-08": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-03": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-01": {"created": 0, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2026-06": {"created": 0, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-10": {"created": 2, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2026-05": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-07": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 38, "total_resolved": 22}, "n.rossi@example.com": {"monthly": {"2025-01": {"created": 3, "resolved": 2, "bugs_created": 1, "bugs_resolved": 1}, "2025-03": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-04": {"created": 3, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-05": {"created": 1, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-06": {"created": 3, "resolved": 3, "bugs_created": 2, "bugs_resolved": 2}, "2025-07": {"created": 5, "resolved": 2, "bugs_created": 4, "bugs_resolved": 2}, "2026-02": {"created": 8, "resolved": 12, "bugs_created": 7, "bugs_resolved": 12}, "2025-09": {"created": 1, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-08": {"created": 3, "resolved": 0, "bugs_created": 2, "bugs_resolved": 0}, "2026-07": {"created": 6, "resolved": 16, "bugs_created": 3, "bugs_resolved": 9}, "2026-03": {"created": 5, "resolved": 3, "bugs_created": 4, "bugs_resolved": 2}, "2025-10": {"created": 8, "resolved": 5, "bugs_created": 6, "bugs_resolved": 5}, "2025-11": {"created": 3, "resolved": 1, "bugs_created": 2, "bugs_resolved": 1}, "2026-04": {"created": 10, "resolved": 5, "bugs_created": 3, "bugs_resolved": 4}, "2025-12": {"created": 8, "resolved": 0, "bugs_created": 7, "bugs_resolved": 0}, "2026-01": {"created": 8, "resolved": 2, "bugs_created": 8, "bugs_resolved": 2}, "2026-05": {"created": 4, "resolved": 2, "bugs_created": 4, "bugs_resolved": 1}, "2026-06": {"created": 8, "resolved": 4, "bugs_created": 6, "bugs_resolved": 3}}, "total_created": 87, "total_resolved": 62}, "k.walsh@example.com": {"monthly": {"2025-01": {"created": 3, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2025-02": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-04": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-03": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-04": {"created": 8, "resolved": 8, "bugs_created": 0, "bugs_resolved": 0}, "2025-05": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-06": {"created": 2, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-12": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-07": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-10": {"created": 8, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-01": {"created": 9, "resolved": 9, "bugs_created": 0, "bugs_resolved": 0}, "2025-11": {"created": 3, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-02": {"created": 2, "resolved": 2, "bugs_created": 1, "bugs_resolved": 0}, "2026-03": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-07": {"created": 6, "resolved": 9, "bugs_created": 0, "bugs_resolved": 0}, "2026-05": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-06": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}}, "total_created": 48, "total_resolved": 37}, "c.doyle@example.com": {"monthly": {"2025-01": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-08": {"created": 0, "resolved": 13, "bugs_created": 0, "bugs_resolved": 1}, "2025-02": {"created": 1, "resolved": 1, "bugs_created": 1, "bugs_resolved": 1}, "2025-03": {"created": 7, "resolved": 2, "bugs_created": 4, "bugs_resolved": 2}, "2025-07": {"created": 18, "resolved": 4, "bugs_created": 1, "bugs_resolved": 0}, "2025-09": {"created": 3, "resolved": 4, "bugs_created": 2, "bugs_resolved": 0}, "2025-04": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-05": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-10": {"created": 2, "resolved": 2, "bugs_created": 2, "bugs_resolved": 1}, "2026-02": {"created": 1, "resolved": 1, "bugs_created": 1, "bugs_resolved": 0}, "2026-01": {"created": 1, "resolved": 1, "bugs_created": 1, "bugs_resolved": 1}, "2025-11": {"created": 4, "resolved": 1, "bugs_created": 4, "bugs_resolved": 1}, "2026-07": {"created": 3, "resolved": 2, "bugs_created": 2, "bugs_resolved": 2}, "2026-03": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2026-04": {"created": 1, "resolved": 2, "bugs_created": 1, "bugs_resolved": 2}, "2026-05": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}}, "total_created": 46, "total_resolved": 33}, "z.haddad@example.com": {"monthly": {"2025-01": {"created": 2, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-03": {"created": 5, "resolved": 4, "bugs_created": 5, "bugs_resolved": 3}, "2025-06": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-02": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-07": {"created": 5, "resolved": 6, "bugs_created": 0, "bugs_resolved": 1}, "2025-09": {"created": 5, "resolved": 5, "bugs_created": 3, "bugs_resolved": 5}, "2025-04": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-05": {"created": 4, "resolved": 0, "bugs_created": 4, "bugs_resolved": 0}, "2025-08": {"created": 12, "resolved": 13, "bugs_created": 11, "bugs_resolved": 12}, "2026-04": {"created": 16, "resolved": 7, "bugs_created": 13, "bugs_resolved": 5}, "2025-11": {"created": 3, "resolved": 3, "bugs_created": 1, "bugs_resolved": 1}, "2026-07": {"created": 8, "resolved": 21, "bugs_created": 8, "bugs_resolved": 18}, "2025-12": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-10": {"created": 3, "resolved": 3, "bugs_created": 3, "bugs_resolved": 3}, "2026-01": {"created": 3, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2026-02": {"created": 4, "resolved": 4, "bugs_created": 2, "bugs_resolved": 2}, "2026-03": {"created": 5, "resolved": 4, "bugs_created": 4, "bugs_resolved": 4}, "2026-05": {"created": 4, "resolved": 7, "bugs_created": 4, "bugs_resolved": 6}, "2026-06": {"created": 8, "resolved": 6, "bugs_created": 8, "bugs_resolved": 6}}, "total_created": 90, "total_resolved": 85}, "g.foster@example.com": {"monthly": {"2025-02": {"created": 3, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-04": {"created": 0, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-06": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-05": {"created": 0, "resolved": 3, "bugs_created": 0, "bugs_resolved": 0}, "2025-03": {"created": 8, "resolved": 5, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 11, "total_resolved": 11}, "q.ferreira@example.com": {"monthly": {"2025-02": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-03": {"created": 5, "resolved": 2, "bugs_created": 5, "bugs_resolved": 2}, "2025-09": {"created": 5, "resolved": 3, "bugs_created": 5, "bugs_resolved": 3}, "2025-04": {"created": 2, "resolved": 4, "bugs_created": 2, "bugs_resolved": 4}, "2026-06": {"created": 2, "resolved": 4, "bugs_created": 2, "bugs_resolved": 4}, "2025-05": {"created": 3, "resolved": 0, "bugs_created": 3, "bugs_resolved": 0}, "2025-08": {"created": 0, "resolved": 4, "bugs_created": 0, "bugs_resolved": 3}, "2025-10": {"created": 6, "resolved": 9, "bugs_created": 6, "bugs_resolved": 9}, "2025-06": {"created": 3, "resolved": 1, "bugs_created": 3, "bugs_resolved": 1}, "2025-07": {"created": 4, "resolved": 4, "bugs_created": 3, "bugs_resolved": 4}, "2026-03": {"created": 3, "resolved": 3, "bugs_created": 3, "bugs_resolved": 3}, "2025-11": {"created": 2, "resolved": 0, "bugs_created": 2, "bugs_resolved": 0}, "2025-12": {"created": 1, "resolved": 1, "bugs_created": 1, "bugs_resolved": 1}, "2026-07": {"created": 3, "resolved": 5, "bugs_created": 3, "bugs_resolved": 5}, "2026-01": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-02": {"created": 2, "resolved": 2, "bugs_created": 2, "bugs_resolved": 2}, "2026-04": {"created": 4, "resolved": 2, "bugs_created": 4, "bugs_resolved": 2}, "2026-05": {"created": 2, "resolved": 2, "bugs_created": 2, "bugs_resolved": 2}}, "total_created": 49, "total_resolved": 47}, "f.okafor@example.com": {"monthly": {"2025-02": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 1, "total_resolved": 0}, "o.bishop@example.com": {"monthly": {"2025-03": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-05": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-09": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 2, "total_resolved": 1}, "s.patel@example.com": {"monthly": {"2025-04": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-07": {"created": 7, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2025-09": {"created": 0, "resolved": 4, "bugs_created": 0, "bugs_resolved": 0}, "2025-08": {"created": 0, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-12": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2026-03": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-04": {"created": 2, "resolved": 2, "bugs_created": 1, "bugs_resolved": 0}}, "total_created": 12, "total_resolved": 8}, "t.nguyen@example.com": {"monthly": {"2025-05": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-02": {"created": 2, "resolved": 5, "bugs_created": 0, "bugs_resolved": 0}, "2025-07": {"created": 2, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-09": {"created": 2, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2025-08": {"created": 3, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-12": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-11": {"created": 5, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-10": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-03": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-05": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-01": {"created": 1, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}, "2026-04": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-06": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-07": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 22, "total_resolved": 15}, "d.quinn2@example.com": {"monthly": {"2025-06": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-09": {"created": 2, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2025-11": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2026-04": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}, "2025-12": {"created": 1, "resolved": 1, "bugs_created": 1, "bugs_resolved": 1}, "2026-02": {"created": 1, "resolved": 0, "bugs_created": 1, "bugs_resolved": 0}, "2026-05": {"created": 1, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}, "2026-06": {"created": 2, "resolved": 1, "bugs_created": 2, "bugs_resolved": 1}}, "total_created": 8, "total_resolved": 4}, "l.moreau@example.com": {"monthly": {"2025-07": {"created": 2, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 2, "total_resolved": 0}, "m.osei@example.com": {"monthly": {"2025-07": {"created": 2, "resolved": 2, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 2, "total_resolved": 2}, "t.brooks@example.com": {"monthly": {"2025-08": {"created": 1, "resolved": 1, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 1, "total_resolved": 1}, "a.silva@example.com": {"monthly": {"2026-04": {"created": 2, "resolved": 1, "bugs_created": 2, "bugs_resolved": 1}, "2026-05": {"created": 0, "resolved": 1, "bugs_created": 0, "bugs_resolved": 1}}, "total_created": 2, "total_resolved": 2}, "s.nakamura@example.com": {"monthly": {"2026-07": {"created": 8, "resolved": 0, "bugs_created": 0, "bugs_resolved": 0}}, "total_created": 8, "total_resolved": 0}}, "type_throughput": {"User Story": {"monthly": {"2025-01": {"created": 17, "resolved": 5}, "2025-09": {"created": 3, "resolved": 14}, "2025-05": {"created": 8, "resolved": 6}, "2025-03": {"created": 23, "resolved": 7}, "2025-06": {"created": 18, "resolved": 4}, "2025-02": {"created": 11, "resolved": 1}, "2025-08": {"created": 6, "resolved": 14}, "2025-04": {"created": 13, "resolved": 7}, "2026-04": {"created": 5, "resolved": 4}, "2025-07": {"created": 8, "resolved": 7}, "2025-11": {"created": 8, "resolved": 2}, "2026-05": {"created": 3, "resolved": 1}, "2025-10": {"created": 9, "resolved": 0}, "2025-12": {"created": 8, "resolved": 3}, "2026-01": {"created": 3, "resolved": 3}, "2026-02": {"created": 4, "resolved": 2}, "2026-03": {"created": 9, "resolved": 3}, "2026-07": {"created": 5, "resolved": 4}, "2026-06": {"created": 2, "resolved": 1}}, "total_created": 163, "total_resolved": 88}, "Bug": {"monthly": {"2025-01": {"created": 12, "resolved": 5}, "2026-06": {"created": 28, "resolved": 25}, "2025-08": {"created": 22, "resolved": 20}, "2025-04": {"created": 14, "resolved": 16}, "2026-05": {"created": 23, "resolved": 22}, "2025-02": {"created": 12, "resolved": 3}, "2025-12": {"created": 26, "resolved": 16}, "2025-09": {"created": 20, "resolved": 26}, "2025-03": {"created": 25, "resolved": 8}, "2025-07": {"created": 19, "resolved": 13}, "2025-05": {"created": 15, "resolved": 3}, "2025-10": {"created": 58, "resolved": 42}, "2026-04": {"created": 49, "resolved": 36}, "2025-06": {"created": 19, "resolved": 9}, "2025-11": {"created": 22, "resolved": 18}, "2026-02": {"created": 29, "resolved": 28}, "2026-01": {"created": 17, "resolved": 12}, "2026-07": {"created": 29, "resolved": 46}, "2026-03": {"created": 44, "resolved": 35}}, "total_created": 483, "total_resolved": 383}, "Sub-task": {"monthly": {"2025-01": {"created": 6, "resolved": 0}, "2025-07": {"created": 5, "resolved": 10}, "2025-02": {"created": 4, "resolved": 4}, "2025-03": {"created": 2, "resolved": 1}, "2025-04": {"created": 6, "resolved": 3}, "2025-06": {"created": 4, "resolved": 7}, "2025-05": {"created": 6, "resolved": 5}, "2025-08": {"created": 1, "resolved": 1}, "2025-10": {"created": 0, "resolved": 2}, "2025-09": {"created": 1, "resolved": 1}, "2025-12": {"created": 1, "resolved": 1}, "2026-02": {"created": 1, "resolved": 1}, "2026-03": {"created": 3, "resolved": 1}, "2026-04": {"created": 0, "resolved": 1}, "2026-05": {"created": 3, "resolved": 3}, "2026-06": {"created": 2, "resolved": 0}}, "total_created": 45, "total_resolved": 41}, "Task": {"monthly": {"2025-01": {"created": 4, "resolved": 0}, "2025-02": {"created": 6, "resolved": 2}, "2025-04": {"created": 0, "resolved": 3}, "2025-06": {"created": 0, "resolved": 3}, "2025-05": {"created": 7, "resolved": 5}, "2025-03": {"created": 8, "resolved": 5}, "2025-11": {"created": 1, "resolved": 3}, "2025-07": {"created": 6, "resolved": 3}, "2025-08": {"created": 3, "resolved": 2}, "2025-09": {"created": 15, "resolved": 0}, "2026-01": {"created": 3, "resolved": 4}, "2026-06": {"created": 3, "resolved": 5}, "2025-10": {"created": 3, "resolved": 2}, "2025-12": {"created": 3, "resolved": 2}, "2026-02": {"created": 1, "resolved": 0}, "2026-03": {"created": 5, "resolved": 1}, "2026-04": {"created": 1, "resolved": 0}, "2026-05": {"created": 1, "resolved": 0}, "2026-07": {"created": 8, "resolved": 1}}, "total_created": 78, "total_resolved": 41}, "Epic": {"monthly": {"2025-01": {"created": 3, "resolved": 0}, "2025-11": {"created": 29, "resolved": 9}, "2025-03": {"created": 9, "resolved": 2}, "2025-02": {"created": 2, "resolved": 0}, "2025-06": {"created": 14, "resolved": 4}, "2026-04": {"created": 10, "resolved": 18}, "2025-05": {"created": 9, "resolved": 1}, "2025-07": {"created": 12, "resolved": 8}, "2026-02": {"created": 14, "resolved": 8}, "2025-09": {"created": 25, "resolved": 9}, "2025-10": {"created": 1, "resolved": 2}, "2025-12": {"created": 6, "resolved": 11}, "2026-07": {"created": 2, "resolved": 11}, "2025-08": {"created": 13, "resolved": 4}, "2026-06": {"created": 5, "resolved": 8}, "2026-05": {"created": 9, "resolved": 3}, "2026-01": {"created": 2, "resolved": 1}, "2026-03": {"created": 5, "resolved": 12}}, "total_created": 170, "total_resolved": 111}, "QATask": {"monthly": {"2025-06": {"created": 4, "resolved": 0}, "2025-07": {"created": 2, "resolved": 1}, "2025-09": {"created": 6, "resolved": 2}, "2025-10": {"created": 2, "resolved": 1}, "2025-12": {"created": 0, "resolved": 1}, "2026-03": {"created": 1, "resolved": 1}, "2025-11": {"created": 1, "resolved": 1}, "2026-02": {"created": 1, "resolved": 1}, "2026-07": {"created": 0, "resolved": 6}, "2026-04": {"created": 8, "resolved": 1}, "2026-05": {"created": 0, "resolved": 3}, "2026-06": {"created": 8, "resolved": 1}}, "total_created": 33, "total_resolved": 19}, "DEVTask": {"monthly": {"2025-06": {"created": 47, "resolved": 0}, "2025-07": {"created": 46, "resolved": 14}, "2025-08": {"created": 3, "resolved": 41}, "2025-09": {"created": 42, "resolved": 17}, "2025-10": {"created": 0, "resolved": 3}, "2025-12": {"created": 0, "resolved": 9}, "2025-11": {"created": 0, "resolved": 3}, "2026-01": {"created": 1, "resolved": 9}, "2026-02": {"created": 0, "resolved": 1}, "2026-03": {"created": 101, "resolved": 0}, "2026-06": {"created": 140, "resolved": 102}, "2026-07": {"created": 0, "resolved": 7}, "2026-04": {"created": 21, "resolved": 11}, "2026-05": {"created": 0, "resolved": 3}}, "total_created": 401, "total_resolved": 220}, "AnalysTask": {"monthly": {"2025-07": {"created": 1, "resolved": 0}, "2025-10": {"created": 8, "resolved": 1}, "2025-09": {"created": 3, "resolved": 0}, "2026-04": {"created": 9, "resolved": 10}, "2026-01": {"created": 12, "resolved": 11}, "2026-02": {"created": 0, "resolved": 4}, "2025-11": {"created": 3, "resolved": 0}, "2025-12": {"created": 1, "resolved": 0}, "2026-03": {"created": 1, "resolved": 1}, "2026-07": {"created": 7, "resolved": 9}, "2026-05": {"created": 2, "resolved": 0}, "2026-06": {"created": 1, "resolved": 0}}, "total_created": 48, "total_resolved": 36}}, "delta": {"current_month": "2026-07", "previous_month": "2026-06", "jira_created": -138, "jira_resolved": -58, "jira_cycle_time": -40.13219328703704, "bugs_backlog": -20}, "cycle_time_median_days": 38.92346064814815, "cycle_time_p75_days": 102.89892939814814, "cycle_time_p90_days": 141.34743287037045, "total_issues": 1421, "total_resolved": 939}, "gitlab": {"monthly": {"2026-07": {"created": 105, "merged": 85, "closed": 0, "authors": {"u.schmidt": 27, "c.doyle": 19, "m.reyes": 14, "r.hale": 13, "j.park": 9, "d.marshall": 9, "s.patel": 8, "w.tanaka": 5, "z.haddad": 1}, "approvers": {}, "commenters": {}, "commits": 657}, "2026-06": {"created": 78, "merged": 71, "closed": 4, "authors": {"u.schmidt": 20, "m.reyes": 19, "c.doyle": 11, "j.park": 9, "r.hale": 6, "d.marshall": 6, "s.patel": 5, "w.tanaka": 2}, "approvers": {}, "commenters": {}, "commits": 1135}, "2026-05": {"created": 49, "merged": 44, "closed": 4, "authors": {"m.reyes": 11, "s.patel": 10, "u.schmidt": 6, "c.doyle": 6, "r.hale": 5, "j.park": 5, "d.marshall": 4, "w.tanaka": 2}, "approvers": {}, "commenters": {}, "commits": 970}, "2026-03": {"created": 122, "merged": 96, "closed": 4, "authors": {"c.doyle": 38, "u.schmidt": 32, "j.park": 21, "r.hale": 14, "m.reyes": 7, "s.patel": 6, "w.tanaka": 3, "d.marshall": 1}, "approvers": {}, "commenters": {}, "commits": 1390}, "2025-12": {"created": 69, "merged": 64, "closed": 1, "authors": {"m.reyes": 14, "r.hale": 10, "c.doyle": 8, "u.schmidt": 8, "d.marshall": 7, "z.haddad": 6, "s.patel": 6, "j.park": 5, "w.tanaka": 4, "n.rossi": 1}, "approvers": {}, "commenters": {}, "commits": 240}, "2025-08": {"created": 50, "merged": 43, "closed": 1, "authors": {"m.reyes": 13, "u.schmidt": 8, "r.hale": 8, "c.doyle": 6, "w.tanaka": 5, "z.haddad": 4, "j.park": 3, "i.pestov": 1, "s.patel": 1, "d.marshall": 1}, "approvers": {}, "commenters": {}, "commits": 286}, "2026-04": {"created": 89, "merged": 76, "closed": 2, "authors": {"c.doyle": 33, "u.schmidt": 20, "j.park": 15, "w.tanaka": 6, "s.patel": 5, "r.hale": 5, "m.reyes": 3, "d.marshall": 1, "n.rossi": 1}, "approvers": {}, "commenters": {}, "commits": 623}, "2026-02": {"created": 50, "merged": 39, "closed": 1, "authors": {"c.doyle": 15, "u.schmidt": 9, "s.patel": 9, "r.hale": 6, "j.park": 5, "w.tanaka": 3, "m.reyes": 2, "d.marshall": 1}, "approvers": {}, "commenters": {}, "commits": 533}, "2025-11": {"created": 97, "merged": 91, "closed": 5, "authors": {"c.doyle": 41, "m.reyes": 25, "u.schmidt": 17, "r.hale": 9, "w.tanaka": 2, "j.park": 1, "s.patel": 1, "z.haddad": 1}, "approvers": {}, "commenters": {}, "commits": 1473}, "2025-05": {"created": 32, "merged": 24, "closed": 0, "authors": {"c.doyle": 7, "u.schmidt": 5, "m.reyes": 5, "j.park": 4, "r.hale": 3, "w.tanaka": 2, "n.rossi": 2, "s.patel": 2, "z.haddad": 1, "t.nguyen": 1}, "approvers": {}, "commenters": {}, "commits": 354}, "2025-09": {"created": 68, "merged": 68, "closed": 5, "authors": {"u.schmidt": 16, "m.reyes": 14, "c.doyle": 13, "j.park": 6, "w.tanaka": 6, "s.patel": 5, "r.hale": 3, "z.haddad": 3, "d.marshall": 1, "q.ferreira": 1}, "approvers": {}, "commenters": {}, "commits": 829}, "2025-04": {"created": 73, "merged": 69, "closed": 0, "authors": {"c.doyle": 23, "m.reyes": 15, "j.park": 10, "u.schmidt": 9, "z.haddad": 7, "w.tanaka": 4, "n.rossi": 2, "s.patel": 2, "r.hale": 1}, "approvers": {}, "commenters": {}, "commits": 445}, "2025-03": {"created": 69, "merged": 75, "closed": 2, "authors": {"m.reyes": 18, "u.schmidt": 16, "c.doyle": 14, "j.park": 9, "r.hale": 5, "s.patel": 3, "d.marshall": 2, "w.tanaka": 2}, "approvers": {}, "commenters": {}, "commits": 529}, "2025-02": {"created": 69, "merged": 66, "closed": 0, "authors": {"m.reyes": 24, "j.park": 19, "c.doyle": 8, "u.schmidt": 5, "r.hale": 5, "s.patel": 4, "d.marshall": 2, "w.tanaka": 2}, "approvers": {}, "commenters": {}, "commits": 455}, "2025-10": {"created": 117, "merged": 108, "closed": 5, "authors": {"c.doyle": 59, "s.patel": 22, "m.reyes": 14, "u.schmidt": 5, "w.tanaka": 4, "r.hale": 4, "z.haddad": 3, "j.park": 3, "n.rossi": 1, "q.ferreira": 1}, "approvers": {}, "commenters": {}, "commits": 475}, "2025-07": {"created": 53, "merged": 41, "closed": 3, "authors": {"c.doyle": 12, "m.reyes": 11, "z.haddad": 10, "u.schmidt": 8, "r.hale": 4, "s.patel": 4, "w.tanaka": 2, "d.marshall": 1, "n.rossi": 1}, "approvers": {}, "commenters": {}, "commits": 395}, "2025-06": {"created": 45, "merged": 48, "closed": 0, "authors": {"u.schmidt": 11, "r.hale": 8, "m.reyes": 6, "s.patel": 6, "d.marshall": 5, "z.haddad": 5, "c.doyle": 2, "w.tanaka": 2}, "approvers": {}, "commenters": {}, "commits": 668}, "2026-01": {"created": 38, "merged": 37, "closed": 0, "authors": {"u.schmidt": 15, "s.patel": 9, "r.hale": 7, "c.doyle": 4, "m.reyes": 2, "w.tanaka": 1}, "approvers": {}, "commenters": {}, "commits": 422}, "2025-01": {"created": 75, "merged": 59, "closed": 1, "authors": {"c.doyle": 28, "u.schmidt": 15, "m.reyes": 10, "r.hale": 7, "s.patel": 6, "n.rossi": 3, "w.tanaka": 3, "q.ferreira": 2, "j.park": 1}, "approvers": {}, "commenters": {}, "commits": 730}}, "quarterly": {"2026-Q3": {"created": 105, "merged": 85, "closed": 0, "authors": {"u.schmidt": 27, "c.doyle": 19, "m.reyes": 14, "r.hale": 13, "j.park": 9, "d.marshall": 9, "s.patel": 8, "w.tanaka": 5, "z.haddad": 1}, "approvers": {}, "commenters": {}, "commits": 657}, "2026-Q2": {"created": 216, "merged": 191, "closed": 10, "authors": {"c.doyle": 50, "u.schmidt": 46, "m.reyes": 33, "j.park": 29, "s.patel": 20, "r.hale": 16, "d.marshall": 11, "w.tanaka": 10, "n.rossi": 1}, "approvers": {}, "commenters": {}, "commits": 2728}, "2026-Q1": {"created": 210, "merged": 172, "closed": 5, "authors": {"c.doyle": 57, "u.schmidt": 56, "r.hale": 27, "j.park": 26, "s.patel": 24, "m.reyes": 11, "w.tanaka": 7, "d.marshall": 2}, "approvers": {}, "commenters": {}, "commits": 2345}, "2025-Q4": {"created": 283, "merged": 263, "closed": 11, "authors": {"c.doyle": 108, "m.reyes": 53, "u.schmidt": 30, "s.patel": 29, "r.hale": 23, "z.haddad": 10, "w.tanaka": 10, "j.park": 9, "d.marshall": 8, "n.rossi": 2}, "approvers": {}, "commenters": {}, "commits": 2188}, "2025-Q3": {"created": 171, "merged": 152, "closed": 9, "authors": {"m.reyes": 38, "u.schmidt": 32, "c.doyle": 31, "z.haddad": 17, "r.hale": 15, "w.tanaka": 13, "s.patel": 10, "j.park": 9, "d.marshall": 3, "i.pestov": 1}, "approvers": {}, "commenters": {}, "commits": 1510}, "2025-Q2": {"created": 150, "merged": 141, "closed": 0, "authors": {"c.doyle": 32, "m.reyes": 26, "u.schmidt": 25, "j.park": 14, "z.haddad": 13, "r.hale": 12, "s.patel": 10, "w.tanaka": 8, "d.marshall": 5, "n.rossi": 4}, "approvers": {}, "commenters": {}, "commits": 1467}, "2025-Q1": {"created": 213, "merged": 200, "closed": 3, "authors": {"m.reyes": 52, "c.doyle": 50, "u.schmidt": 36, "j.park": 29, "r.hale": 17, "s.patel": 13, "w.tanaka": 7, "d.marshall": 4, "n.rossi": 3, "q.ferreira": 2}, "approvers": {}, "commenters": {}, "commits": 1714}}, "by_project": {"platform/portal-api": 292, "platform/portal-frontend": 167, "platform/portal-backend": 105, "platform/lk-frontend": 74, "platform/backend/nova": 54, "platform/backend/package-feed": 43, "platform/backend/docapi": 41, "platform/backend/mercury": 37, "platform/backend/ledger": 37, "platform/backend/sentinel": 36, "platform/backend/orbit": 36, "platform/backend/receipt-api-v5": 34, "platform/ai/ai-calls-quality-control-frontend": 33, "platform/backend/fn-changer": 33, "platform/backend/receipt-api-1c": 31, "platform/ai/ai-calls-quality-control": 30, "platform/stats-service": 30, "platform/backend/bitrix-adapter": 26, "platform/backend/hermez": 23, "platform/backend/tax-validator": 20}, "by_author": {"c.doyle": 351, "u.schmidt": 252, "m.reyes": 229, "r.hale": 131, "j.park": 129, "s.patel": 117, "w.tanaka": 63, "z.haddad": 51, "d.marshall": 42, "n.rossi": 11, "q.ferreira": 4, "t.abasov": 2, "i.pestov": 1, "a.sharkadi": 1, "t.nguyen": 1}, "by_approver": {"d.marshall": 306, "m.reyes": 153, "u.schmidt": 83, "c.doyle": 37, "r.hale": 9, "w.tanaka": 5, "s.patel": 3}, "by_commenter": {"d.marshall": 134, "c.doyle": 116, "m.reyes": 52, "r.hale": 22, "w.tanaka": 19, "j.park": 3, "u.schmidt": 1}, "employees": {"u.schmidt": {"monthly": {"2026-07": {"created": 27, "merged": 28, "commits": 362}, "2026-06": {"created": 20, "merged": 20, "commits": 674}, "2026-05": {"created": 6, "merged": 6, "commits": 113}, "2026-04": {"created": 20, "merged": 20, "commits": 219}, "2026-03": {"created": 32, "merged": 32, "commits": 723}, "2026-02": {"created": 9, "merged": 10, "commits": 93}, "2025-08": {"created": 8, "merged": 8, "commits": 110}, "2025-02": {"created": 5, "merged": 4, "commits": 83}, "2025-07": {"created": 8, "merged": 7, "commits": 50}, "2025-05": {"created": 5, "merged": 5, "commits": 156}, "2025-04": {"created": 9, "merged": 10, "commits": 245}, "2025-03": {"created": 16, "merged": 14, "commits": 165}, "2026-01": {"created": 15, "merged": 15, "commits": 189}, "2025-11": {"created": 17, "merged": 18, "commits": 953}, "2025-09": {"created": 16, "merged": 14, "commits": 158}, "2025-10": {"created": 5, "merged": 6, "commits": 120}, "2025-06": {"created": 11, "merged": 11, "commits": 294}, "2025-12": {"created": 8, "merged": 8, "commits": 94}, "2025-01": {"created": 15, "merged": 14, "commits": 213}}, "total_created": 252, "total_merged": 250, "total_commits": 5014}, "c.doyle": {"monthly": {"2026-07": {"created": 19, "merged": 13, "commits": 18}, "2026-03": {"created": 38, "merged": 26, "commits": 119}, "2026-04": {"created": 33, "merged": 30, "commits": 86}, "2025-12": {"created": 8, "merged": 3, "commits": 4}, "2025-10": {"created": 59, "merged": 52, "commits": 91}, "2025-11": {"created": 41, "merged": 45, "commits": 334}, "2025-07": {"created": 12, "merged": 11, "commits": 63}, "2025-06": {"created": 2, "merged": 2, "commits": 18}, "2025-05": {"created": 7, "merged": 4, "commits": 15}, "2025-04": {"created": 23, "merged": 17, "commits": 34}, "2025-02": {"created": 8, "merged": 2, "commits": 2}, "2025-09": {"created": 13, "merged": 13, "commits": 351}, "2025-08": {"created": 6, "merged": 4, "commits": 17}, "2025-01": {"created": 28, "merged": 17, "commits": 20}, "2025-03": {"created": 14, "merged": 18, "commits": 56}, "2026-02": {"created": 15, "merged": 18, "commits": 176}, "2026-06": {"created": 11, "merged": 6, "commits": 23}, "2026-05": {"created": 6, "merged": 6, "commits": 16}, "2026-01": {"created": 4, "merged": 2, "commits": 165}}, "total_created": 347, "total_merged": 289, "total_commits": 1608}, "r.hale": {"monthly": {"2026-05": {"created": 5, "merged": 3, "commits": 11}, "2026-06": {"created": 6, "merged": 16, "commits": 127}, "2026-03": {"created": 14, "merged": 9, "commits": 30}, "2026-07": {"created": 13, "merged": 8, "commits": 53}, "2026-02": {"created": 6, "merged": 2, "commits": 8}, "2026-01": {"created": 7, "merged": 12, "commits": 40}, "2025-12": {"created": 10, "merged": 5, "commits": 15}, "2025-11": {"created": 9, "merged": 6, "commits": 14}, "2025-02": {"created": 5, "merged": 8, "commits": 46}, "2025-01": {"created": 7, "merged": 6, "commits": 18}, "2025-06": {"created": 8, "merged": 9, "commits": 52}, "2025-07": {"created": 4, "merged": 4, "commits": 28}, "2025-05": {"created": 3, "merged": 0, "commits": 0}, "2026-04": {"created": 5, "merged": 3, "commits": 31}, "2025-03": {"created": 5, "merged": 8, "commits": 53}, "2025-10": {"created": 4, "merged": 1, "commits": 9}, "2025-09": {"created": 3, "merged": 3, "commits": 16}, "2025-08": {"created": 8, "merged": 9, "commits": 23}, "2025-04": {"created": 1, "merged": 2, "commits": 6}}, "total_created": 123, "total_merged": 114, "total_commits": 580}, "m.reyes": {"monthly": {"2026-06": {"created": 19, "merged": 14, "commits": 138}, "2026-05": {"created": 11, "merged": 8, "commits": 50}, "2025-11": {"created": 25, "merged": 18, "commits": 38}, "2025-12": {"created": 14, "merged": 22, "commits": 50}, "2025-07": {"created": 11, "merged": 5, "commits": 23}, "2025-08": {"created": 13, "merged": 14, "commits": 73}, "2025-05": {"created": 5, "merged": 5, "commits": 13}, "2025-04": {"created": 15, "merged": 15, "commits": 34}, "2025-03": {"created": 18, "merged": 17, "commits": 67}, "2025-02": {"created": 24, "merged": 21, "commits": 40}, "2026-03": {"created": 7, "merged": 4, "commits": 6}, "2025-10": {"created": 14, "merged": 11, "commits": 22}, "2025-09": {"created": 14, "merged": 16, "commits": 97}, "2025-06": {"created": 6, "merged": 7, "commits": 180}, "2026-02": {"created": 2, "merged": 2, "commits": 2}, "2026-07": {"created": 14, "merged": 13, "commits": 18}, "2026-04": {"created": 3, "merged": 5, "commits": 96}, "2025-01": {"created": 10, "merged": 9, "commits": 22}, "2026-01": {"created": 2, "merged": 2, "commits": 2}}, "total_created": 227, "total_merged": 208, "total_commits": 971}, "z.haddad": {"monthly": {"2025-12": {"created": 6, "merged": 5, "commits": 5}, "2025-06": {"created": 5, "merged": 6, "commits": 35}, "2025-04": {"created": 7, "merged": 4, "commits": 27}, "2025-02": {"created": 0, "merged": 8, "commits": 29}, "2025-10": {"created": 3, "merged": 3, "commits": 3}, "2025-09": {"created": 3, "merged": 4, "commits": 8}, "2025-07": {"created": 10, "merged": 9, "commits": 142}, "2025-05": {"created": 1, "merged": 2, "commits": 8}, "2026-07": {"created": 1, "merged": 1, "commits": 1}, "2025-08": {"created": 4, "merged": 3, "commits": 31}, "2025-11": {"created": 1, "merged": 1, "commits": 111}}, "total_created": 41, "total_merged": 46, "total_commits": 400}, "i.pestov": {"monthly": {"2025-08": {"created": 1, "merged": 1, "commits": 9}}, "total_created": 1, "total_merged": 1, "total_commits": 9}, "j.park": {"monthly": {"2026-07": {"created": 9, "merged": 9, "commits": 73}, "2026-06": {"created": 9, "merged": 6, "commits": 90}, "2026-05": {"created": 5, "merged": 4, "commits": 110}, "2026-04": {"created": 15, "merged": 13, "commits": 68}, "2026-03": {"created": 21, "merged": 12, "commits": 89}, "2026-02": {"created": 5, "merged": 4, "commits": 217}, "2025-11": {"created": 1, "merged": 0, "commits": 0}, "2025-05": {"created": 4, "merged": 3, "commits": 19}, "2025-09": {"created": 6, "merged": 7, "commits": 115}, "2025-04": {"created": 10, "merged": 11, "commits": 65}, "2025-03": {"created": 9, "merged": 8, "commits": 46}, "2025-02": {"created": 19, "merged": 20, "commits": 248}, "2025-10": {"created": 3, "merged": 5, "commits": 9}, "2025-06": {"created": 0, "merged": 2, "commits": 28}, "2025-12": {"created": 5, "merged": 5, "commits": 22}, "2025-08": {"created": 3, "merged": 0, "commits": 0}, "2025-01": {"created": 1, "merged": 0, "commits": 0}}, "total_created": 125, "total_merged": 109, "total_commits": 1199}, "s.patel": {"monthly": {"2026-06": {"created": 5, "merged": 3, "commits": 8}, "2026-07": {"created": 8, "merged": 6, "commits": 31}, "2026-05": {"created": 10, "merged": 8, "commits": 28}, "2026-04": {"created": 5, "merged": 2, "commits": 21}, "2026-02": {"created": 9, "merged": 2, "commits": 3}, "2026-01": {"created": 9, "merged": 4, "commits": 10}, "2025-10": {"created": 22, "merged": 23, "commits": 34}, "2025-07": {"created": 4, "merged": 3, "commits": 5}, "2025-08": {"created": 1, "merged": 3, "commits": 22}, "2025-06": {"created": 6, "merged": 5, "commits": 12}, "2026-03": {"created": 6, "merged": 7, "commits": 14}, "2025-12": {"created": 6, "merged": 4, "commits": 6}, "2025-11": {"created": 1, "merged": 1, "commits": 3}, "2025-09": {"created": 5, "merged": 4, "commits": 5}, "2025-05": {"created": 2, "merged": 1, "commits": 1}, "2025-04": {"created": 2, "merged": 3, "commits": 5}, "2025-03": {"created": 3, "merged": 5, "commits": 27}, "2025-02": {"created": 4, "merged": 0, "commits": 0}, "2025-01": {"created": 6, "merged": 7, "commits": 23}}, "total_created": 114, "total_merged": 91, "total_commits": 258}, "d.marshall": {"monthly": {"2026-02": {"created": 1, "merged": 0, "commits": 0}, "2026-03": {"created": 1, "merged": 2, "commits": 333}, "2025-06": {"created": 5, "merged": 3, "commits": 9}, "2025-02": {"created": 2, "merged": 2, "commits": 5}, "2026-06": {"created": 6, "merged": 3, "commits": 8}, "2026-05": {"created": 4, "merged": 4, "commits": 623}, "2026-07": {"created": 9, "merged": 7, "commits": 101}, "2026-04": {"created": 1, "merged": 0, "commits": 0}, "2025-03": {"created": 2, "merged": 2, "commits": 5}, "2025-10": {"created": 1, "merged": 1, "commits": 1}, "2025-09": {"created": 1, "merged": 0, "commits": 0}, "2025-07": {"created": 1, "merged": 1, "commits": 2}, "2025-12": {"created": 7, "merged": 7, "commits": 18}, "2025-08": {"created": 1, "merged": 1, "commits": 1}}, "total_created": 42, "total_merged": 33, "total_commits": 1106}, "w.tanaka": {"monthly": {"2026-02": {"created": 3, "merged": 1, "commits": 34}, "2025-11": {"created": 2, "merged": 2, "commits": 20}, "2025-10": {"created": 4, "merged": 4, "commits": 10}, "2025-08": {"created": 5, "merged": 0, "commits": 0}, "2025-09": {"created": 6, "merged": 6, "commits": 42}, "2026-05": {"created": 2, "merged": 5, "commits": 19}, "2026-04": {"created": 6, "merged": 2, "commits": 10}, "2026-03": {"created": 3, "merged": 4, "commits": 76}, "2025-05": {"created": 2, "merged": 0, "commits": 0}, "2025-06": {"created": 2, "merged": 3, "commits": 40}, "2026-06": {"created": 2, "merged": 3, "commits": 67}, "2025-07": {"created": 2, "merged": 0, "commits": 0}, "2026-01": {"created": 1, "merged": 2, "commits": 16}, "2026-07": {"created": 5, "merged": 0, "commits": 0}, "2025-12": {"created": 4, "merged": 4, "commits": 23}, "2025-03": {"created": 2, "merged": 3, "commits": 110}, "2025-01": {"created": 3, "merged": 2, "commits": 31}, "2025-04": {"created": 4, "merged": 4, "commits": 13}, "2025-02": {"created": 2, "merged": 1, "commits": 2}}, "total_created": 60, "total_merged": 46, "total_commits": 513}, "t.abasov": {"monthly": {"2025-10": {"created": 0, "merged": 1, "commits": 2}, "2025-04": {"created": 0, "merged": 1, "commits": 1}}, "total_created": 0, "total_merged": 2, "total_commits": 3}, "a.sharkadi": {"monthly": {"2025-05": {"created": 0, "merged": 1, "commits": 9}}, "total_created": 0, "total_merged": 1, "total_commits": 9}, "n.rossi": {"monthly": {"2025-12": {"created": 1, "merged": 1, "commits": 3}, "2025-10": {"created": 1, "merged": 1, "commits": 174}, "2025-05": {"created": 2, "merged": 2, "commits": 124}, "2025-01": {"created": 3, "merged": 3, "commits": 217}, "2025-07": {"created": 1, "merged": 1, "commits": 82}, "2025-04": {"created": 2, "merged": 2, "commits": 15}, "2026-04": {"created": 1, "merged": 1, "commits": 92}}, "total_created": 11, "total_merged": 11, "total_commits": 707}, "q.ferreira": {"monthly": {"2025-10": {"created": 1, "merged": 0, "commits": 0}, "2025-01": {"created": 2, "merged": 1, "commits": 186}, "2025-09": {"created": 1, "merged": 1, "commits": 37}}, "total_created": 4, "total_merged": 2, "total_commits": 223}, "t.nguyen": {"monthly": {"2025-05": {"created": 1, "merged": 1, "commits": 9}}, "total_created": 1, "total_merged": 1, "total_commits": 9}}, "delta": {"current_month": "2026-07", "previous_month": "2026-06", "mr_created": 27, "mr_merged": 14, "commits": -478}, "review_latency": {"median_hours": 12.11121513888889, "p75_hours": 63.128092361111115, "total_mrs_with_review": 86, "total_mrs_no_review": 1262}, "review_latency_monthly": {"2026-07": {"median_hours": 0.9695736111111111, "p75_hours": 1.309123888888889, "no_review_count": 103, "total_mrs": 105, "no_review_pct": 98.1}, "2026-06": {"median_hours": 16.80379125, "p75_hours": 19.193899930555553, "no_review_count": 76, "total_mrs": 78, "no_review_pct": 97.4}, "2026-05": {"median_hours": 147.3487325, "p75_hours": 157.45209069444445, "no_review_count": 46, "total_mrs": 49, "no_review_pct": 93.9}, "2026-03": {"median_hours": 3.9340916666666663, "p75_hours": 15.476554097222222, "no_review_count": 114, "total_mrs": 122, "no_review_pct": 93.4}, "2025-12": {"median_hours": 18.521914722222224, "p75_hours": 21.68344388888889, "no_review_count": 67, "total_mrs": 69, "no_review_pct": 97.1}, "2025-08": {"median_hours": 8.915133472222223, "p75_hours": 11.668474791666666, "no_review_count": 48, "total_mrs": 50, "no_review_pct": 96.0}, "2026-04": {"median_hours": 11.768449166666667, "p75_hours": 19.389463888888887, "no_review_count": 83, "total_mrs": 89, "no_review_pct": 93.3}, "2026-02": {"median_hours": 45.56919805555555, "p75_hours": 83.58330409722222, "no_review_count": 44, "total_mrs": 50, "no_review_pct": 88.0}, "2025-11": {"median_hours": 0.20879194444444443, "p75_hours": 323.34321708333334, "no_review_count": 94, "total_mrs": 97, "no_review_pct": 96.9}, "2025-05": {"median_hours": 71.76134805555556, "p75_hours": 107.53256791666666, "no_review_count": 30, "total_mrs": 32, "no_review_pct": 93.8}, "2025-09": {"median_hours": 15.466108888888888, "p75_hours": 18.8961775, "no_review_count": 63, "total_mrs": 68, "no_review_pct": 92.6}, "2025-04": {"median_hours": 1.0567959722222222, "p75_hours": 18.877966180555557, "no_review_count": 63, "total_mrs": 73, "no_review_pct": 86.3}, "2025-03": {"median_hours": 361.53941444444445, "p75_hours": 2030.0756827777777, "no_review_count": 66, "total_mrs": 69, "no_review_pct": 95.7}, "2025-02": {"median_hours": 23.02410888888889, "p75_hours": 130.80448444444445, "no_review_count": 66, "total_mrs": 69, "no_review_pct": 95.7}, "2025-10": {"median_hours": 20.752928055555554, "p75_hours": 46.077221944444446, "no_review_count": 108, "total_mrs": 117, "no_review_pct": 92.3}, "2025-07": {"median_hours": 2.0859016666666665, "p75_hours": 51.77426138888889, "no_review_count": 40, "total_mrs": 53, "no_review_pct": 75.5}, "2025-06": {"median_hours": 19.758686666666666, "p75_hours": 78.72338930555556, "no_review_count": 42, "total_mrs": 45, "no_review_pct": 93.3}, "2026-01": {"median_hours": 23.721877777777777, "p75_hours": 23.721877777777777, "no_review_count": 37, "total_mrs": 38, "no_review_pct": 97.4}, "2025-01": {"median_hours": 85.31225749999999, "p75_hours": 4003.523795138889, "no_review_count": 72, "total_mrs": 75, "no_review_pct": 96.0}}, "stale_mrs": [{"project": "platform/portal-api", "iid": 1273, "title": "PLAT-363 Mercury sends stale balance to ITSM", "author": "m.reyes", "created_at": "2025-01-09T14:29:50.535+03:00", "age_hours": 13585.8, "url": "https://gitlab.example.com/platform/portal-api/-/merge_requests/1273"}, {"project": "platform/portal-backend", "iid": 1033, "title": "PLAT-324: fixed For a user who linked their Portal account with Corporate ID,...", "author": "c.doyle", "created_at": "2025-01-15T20:22:13.127+03:00", "age_hours": 13435.9, "url": "https://gitlab.example.com/platform/portal-backend/-/merge_requests/1033"}, {"project": "platform/backend/orbit", "iid": 85, "title": "PLAT-350: Added 'Service billing' flag", "author": "c.doyle", "created_at": "2025-01-17T18:47:36.466+03:00", "age_hours": 13389.5, "url": "https://gitlab.example.com/platform/backend/orbit/-/merge_requests/85"}, {"project": "platform/backend/sentinel", "iid": 98, "title": "PLAT-350: Added 'Service billing' flag", "author": "c.doyle", "created_at": "2025-01-17T18:54:26.601+03:00", "age_hours": 13389.4, "url": "https://gitlab.example.com/platform/backend/sentinel/-/merge_requests/98"}, {"project": "platform/backend/ledger", "iid": 151, "title": "PLAT-350: Added 'Service billing' flag", "author": "c.doyle", "created_at": "2025-01-17T18:51:06.229+03:00", "age_hours": 13389.4, "url": "https://gitlab.example.com/platform/backend/ledger/-/merge_requests/151"}, {"project": "platform/backend/mercury", "iid": 51, "title": "PLAT-363: Mercury sends stale balance to ITSM", "author": "m.reyes", "created_at": "2025-01-20T18:44:33.524+03:00", "age_hours": 13317.5, "url": "https://gitlab.example.com/platform/backend/mercury/-/merge_requests/51"}, {"project": "platform/backend/mercury", "iid": 52, "title": "ignore contact-person creation error in ITSM", "author": "c.doyle", "created_at": "2025-01-21T22:04:23.345+03:00", "age_hours": 13290.2, "url": "https://gitlab.example.com/platform/backend/mercury/-/merge_requests/52"}, {"project": "platform/portal-backend", "iid": 1039, "title": "so that no ITSM event is sent for the company at step 2 if the registrar has not changed", "author": "c.doyle", "created_at": "2025-01-21T22:06:14.387+03:00", "age_hours": 13290.2, "url": "https://gitlab.example.com/platform/portal-backend/-/merge_requests/1039"}, {"project": "platform/portal-frontend", "iid": 1017, "title": "dev -> PLAT-337", "author": "q.ferreira", "created_at": "2025-01-22T09:52:12.392+03:00", "age_hours": 13278.4, "url": "https://gitlab.example.com/platform/portal-frontend/-/merge_requests/1017"}, {"project": "platform/backend/billing-report", "iid": 15, "title": "Developed Core.Schema package, updated packages", "author": "c.doyle", "created_at": "2025-01-27T01:27:12.741+03:00", "age_hours": 13166.8, "url": "https://gitlab.example.com/platform/backend/billing-report/-/merge_requests/15"}, {"project": "platform/backend/orbit", "iid": 87, "title": "-> NET 6.0, added Core.Schema package", "author": "c.doyle", "created_at": "2025-01-27T09:47:57.309+03:00", "age_hours": 13158.5, "url": "https://gitlab.example.com/platform/backend/orbit/-/merge_requests/87"}, {"project": "platform/backend/receipt-registrar", "iid": 22, "title": "Added Core.Schema package", "author": "c.doyle", "created_at": "2025-01-27T10:03:55.240+03:00", "age_hours": 13158.2, "url": "https://gitlab.example.com/platform/backend/receipt-registrar/-/merge_requests/22"}, {"project": "platform/backend/sentinel", "iid": 102, "title": "Updated packages, dropped startup, added Core.Schema package", "author": "c.doyle", "created_at": "2025-01-28T00:37:09.076+03:00", "age_hours": 13143.6, "url": "https://gitlab.example.com/platform/backend/sentinel/-/merge_requests/102"}, {"project": "platform/backend/mercury", "iid": 53, "title": "-> NET 6, added Core.Schema package", "author": "c.doyle", "created_at": "2025-01-28T15:02:48.954+03:00", "age_hours": 13129.2, "url": "https://gitlab.example.com/platform/backend/mercury/-/merge_requests/53"}, {"project": "platform/backend/tax-validator", "iid": 2, "title": "Added Core.Schema package", "author": "c.doyle", "created_at": "2025-01-28T16:24:26.933+03:00", "age_hours": 13127.9, "url": "https://gitlab.example.com/platform/backend/tax-validator/-/merge_requests/2"}, {"project": "platform/backend/nova", "iid": 225, "title": "PLAT-402 Slot-based device distribution algorithm across nova instances", "author": "m.reyes", "created_at": "2025-01-30T21:19:40.347+03:00", "age_hours": 13074.9, "url": "https://gitlab.example.com/platform/backend/nova/-/merge_requests/225"}, {"project": "platform/portal-frontend", "iid": 1028, "title": "PLAT-376 Receipt journal: GET api/lk/client/internetShops/list returns 504 Gateway Time-out", "author": "s.patel", "created_at": "2025-02-19T18:36:10.410+03:00", "age_hours": 12597.7, "url": "https://gitlab.example.com/platform/portal-frontend/-/merge_requests/1028"}, {"project": "platform/portal-frontend", "iid": 1034, "title": "PLAT-389 Broken link in section \"Manual receipt generation\"", "author": "s.patel", "created_at": "2025-03-11T17:52:26.812+03:00", "age_hours": 12118.4, "url": "https://gitlab.example.com/platform/portal-frontend/-/merge_requests/1034"}, {"project": "platform/portal-api", "iid": 1303, "title": "PLAT-415: Duplicates in /partner/proxy/newclient method", "author": "w.tanaka", "created_at": "2025-04-08T17:09:47.589+03:00", "age_hours": 11447.1, "url": "https://gitlab.example.com/platform/portal-api/-/merge_requests/1303"}, {"project": "platform/qa/qa-selenium-python", "iid": 34, "title": "PLAT-311 Add tests for manual receipt generation", "author": "z.haddad", "created_at": "2025-05-28T14:41:45.991+03:00", "age_hours": 10249.6, "url": "https://gitlab.example.com/platform/qa/qa-selenium-python/-/merge_requests/34"}], "total_mrs": 1385, "total_merged": 1204}, "insights": [{"type": "warning", "title": "Cycle time grew", "text": "Median cycle time over the last 3 months (65d) is 1158% higher than at the start of the period (5d)."}, {"type": "warning", "title": "Few reviewers", "text": "Only 7 reviewers for 15 authors. Review may be the bottleneck."}, {"type": "info", "title": "Releases are not tracked", "text": "100% of issues have no fixVersion — impossible to answer 'what ships in the next release'."}, {"type": "info", "title": "Priorities are not differentiated", "text": "93% of issues have Medium priority. Almost no High/Low — priorities do not help with planning."}, {"type": "warning", "title": "Review latency above normal", "text": "Median time to first review: 12.1 hours. Target: under 8 hours."}, {"type": "danger", "title": "MRs without review", "text": "1262 MR (91%) were merged without any review. This means merges happen without code review. Critical quality risk."}, {"type": "danger", "title": "Stale MRs: 20.", "text": "Oldest is 13,586 hours without review (platform/portal-api). Needs attention."}]};
+
+// ═══════════════════════════════════════
+// DATA DUST PARTICLES (#8)
+// ═══════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('dust-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  const COUNT = 35;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < COUNT; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.15,
+        vy: (Math.random() - 0.5) * 0.15,
+        r: Math.random() * 1.5 + 0.3,
+        opacity: Math.random() * 0.4 + 0.1,
+        hue: Math.random() > 0.5 ? '0, 229, 255' : '255, 45, 146',
+      });
+    }
+  }
+  initParticles();
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0) p.x = canvas.width;
+      if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height;
+      if (p.y > canvas.height) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.hue}, ${p.opacity})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ═══════════════════════════════════════
+// KPI COUNT-UP ANIMATION (#1)
+// ═══════════════════════════════════════
+function animateCountUp(el, target, duration = 1000) {
+  if (isNaN(parseFloat(target))) { el.textContent = target; return; }
+  const targetNum = parseFloat(target);
+  const isFloat = String(target).includes('.');
+  const startTime = performance.now();
+  el.classList.add('counting');
+
+  function tick(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = targetNum * eased;
+    el.textContent = isFloat ? current.toFixed(1) : Math.round(current);
+    if (progress < 1) {
+      requestAnimationFrame(tick);
+    } else {
+      el.textContent = target;
+      el.classList.remove('counting');
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+function initCountUp() {
+  const kpis = [
+    { id: 'kpiJiraTotal', val: '1421' },
+    { id: 'kpiGitlabTotal', val: '1385' },
+    { id: 'kpiBugs', val: '483' },
+    { id: 'kpiCycleTime', val: '38.9' },
+    { id: 'kpiActive', val: '437' },
+  ];
+  kpis.forEach(kpi => {
+    const el = document.getElementById(kpi.id);
+    if (el && kpi.val !== '—') animateCountUp(el, kpi.val, 1200);
+  });
+}
+
+// ═══════════════════════════════════════
+// GLITCH FLASH ON TITLE (#5)
+// ═══════════════════════════════════════
+function triggerGlitchFlash() {
+  const el = document.getElementById('titleGlitch');
+  if (!el) return;
+  el.classList.add('glitching');
+  setTimeout(() => el.classList.remove('glitching'), 500);
+}
+
+// ═══════════════════════════════════════
+// MOUSE-TRACKING GLOW ON CARDS (#2)
+// ═══════════════════════════════════════
+function initMouseGlow() {
+  document.querySelectorAll('.chart-card, .kpi-card, .insight-card, .table-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const rect = card.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      card.style.setProperty('--mouse-x', x + '%');
+      card.style.setProperty('--mouse-y', y + '%');
+    });
+  });
+}
+
+// ═══════════════════════════════════════
+// CORNER BRACKETS ON CARDS (#6)
+// ═══════════════════════════════════════
+function addCornerBrackets() {
+  document.querySelectorAll('.chart-card').forEach(card => {
+    if (!card.querySelector('.corner.tl')) {
+      const tl = document.createElement('div');
+      tl.className = 'corner tl';
+      card.appendChild(tl);
+    }
+    if (!card.querySelector('.corner.br')) {
+      const br = document.createElement('div');
+      br.className = 'corner br';
+      card.appendChild(br);
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+// BOOT SEQUENCE
+// ═══════════════════════════════════════
+(function() {
+  const booted = localStorage.getItem('cto-booted');
+  const bootScreen = document.getElementById('boot-screen');
+  const mainContent = document.getElementById('main-content');
+
+  if (booted) {
+    bootScreen.classList.add('hidden');
+    mainContent.style.opacity = '1';
+    // Still trigger effects on subsequent loads
+    setTimeout(() => {
+      initCountUp();
+      triggerGlitchFlash();
+    }, 100);
+    return;
+  }
+
+  const bootText = document.getElementById('boot-text');
+  const bootBar = document.getElementById('boot-bar-fill');
+  const messages = [
+    'CONNECTING TO JIRA... OK',
+    'CONNECTING TO GITLAB... OK',
+    'LOADING TEAM METRICS... OK',
+    'GATHERING INSIGHTS... OK',
+    'RENDERING INTERFACE...'
+  ];
+
+  let idx = 0;
+  const totalSteps = messages.length + 1;
+  const interval = setInterval(() => {
+    if (idx < messages.length) {
+      bootText.textContent = messages[idx];
+      bootBar.style.width = ((idx + 1) / totalSteps * 100) + '%';
+      idx++;
+    } else {
+      clearInterval(interval);
+      bootBar.style.width = '100%';
+      bootText.textContent = 'DONE';
+      setTimeout(() => {
+        bootScreen.classList.add('hidden');
+        mainContent.style.opacity = '1';
+        localStorage.setItem('cto-booted', '1');
+        // Trigger effects after boot
+        setTimeout(() => {
+          initCountUp();
+          triggerGlitchFlash();
+        }, 200);
+      }, 400);
+    }
+  }, 350);
+})();
+
+// ═══════════════════════════════════════
+// 3D SCROLL SYSTEM — fixed & working
+// ═══════════════════════════════════════
+function init3DCards() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in-view');
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+  function observeAll() {
+    document.querySelectorAll('.chart-card, .kpi-card, .insight-card, .table-card').forEach(card => {
+      if (!card.classList.contains('in-view')) {
+        observer.observe(card);
+      }
+    });
+  }
+
+  observeAll();
+
+  // Re-observe after DOM changes (filtering)
+  window.reinit3D = function() {
+    document.querySelectorAll('.chart-card, .kpi-card, .insight-card, .table-card').forEach(card => {
+      card.classList.remove('in-view');
+      observer.observe(card);
+    });
+  };
+}
+
+// ═══════════════════════════════════════
+// STATE & THEME
+// ═══════════════════════════════════════
+window.state = {
+  quarter: 'all',
+  employees: new Set(),
+  charts: {},
+};
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const current = html.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('cto-theme', next);
+  updateAllCharts();
+}
+const savedTheme = localStorage.getItem('cto-theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+
+function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+
+function neonColor(name) {
+  const colors = {
+    cyan:    isDark() ? '#00e5ff' : '#0088bb',
+    magenta: isDark() ? '#ff2d92' : '#cc0066',
+    green:   isDark() ? '#00ff9d' : '#008844',
+    amber:   isDark() ? '#ffb000' : '#bb7700',
+    red:     isDark() ? '#ff3355' : '#cc2244',
+    blue:    isDark() ? '#4499ff' : '#2244cc',
+    purple:  isDark() ? '#a855ff' : '#7744bb',
+  };
+  return colors[name] || colors.cyan;
+}
+function textColor() { return isDark() ? '#d8d8e8' : '#1a1a2e'; }
+function gridColor() { return isDark() ? 'rgba(0, 229, 255, 0.08)' : 'rgba(0, 100, 150, 0.12)'; }
+function palette() {
+  return isDark()
+    ? ['#00e5ff', '#ff2d92', '#00ff9d', '#ffb000', '#ff3355', '#4499ff', '#a855ff', '#88ff00']
+    : ['#0088bb', '#cc0066', '#008844', '#bb7700', '#cc2244', '#2244cc', '#7744bb', '#558800'];
+}
+
+Chart.defaults.color = textColor();
+Chart.defaults.borderColor = gridColor();
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 10;
+
+// ═══════════════════════════════════════
+// EMPLOYEE DROPDOWN
+// ═══════════════════════════════════════
+function toggleEmployeeDropdown() {
+  document.getElementById('employeeDropdown').classList.toggle('show');
+}
+window.onclick = function(e) {
+  if (!e.target.matches('.employee-btn') && !e.target.closest('.employee-dropdown-content')) {
+    document.getElementById('employeeDropdown').classList.remove('show');
+  }
+}
+
+function populateEmployeeDropdown() {
+  const allEmployees = new Set([
+    ...Object.keys(DATA.jira.by_assignee),
+    ...Object.keys(DATA.gitlab.by_author)
+  ]);
+  const dropdown = document.getElementById('employeeDropdown');
+  dropdown.innerHTML = Array.from(allEmployees).sort().map(emp => `
+    <label>
+      <input type="checkbox" value="${emp}" onchange="toggleEmployee('${emp}')">
+      ${emp}
+    </label>
+  `).join('');
+}
+
+function toggleEmployee(emp) {
+  if (window.state.employees.has(emp)) {
+    window.state.employees.delete(emp);
+  } else {
+    window.state.employees.add(emp);
+  }
+  document.getElementById('employeeCount').textContent = window.state.employees.size;
+  filterData();
+}
+
+// ═══════════════════════════════════════
+// QUARTER FILTER
+// ═══════════════════════════════════════
+function populateQuarterSelect() {
+  const quarters = Object.keys(DATA.jira.quarterly).sort();
+  const select = document.getElementById('quarterSelect');
+  quarters.forEach(q => {
+    const opt = document.createElement('option');
+    opt.value = q;
+    opt.textContent = q;
+    select.appendChild(opt);
+  });
+}
+
+function filterByQuarter() {
+  window.state.quarter = document.getElementById('quarterSelect').value;
+  filterData();
+}
+
+// ═══════════════════════════════════════
+// DATA FILTERING
+// ═══════════════════════════════════════
+function getFilteredMonths() {
+  if (window.state.quarter === 'all') {
+    return Object.keys(DATA.jira.monthly).sort();
+  }
+  const [year, q] = window.state.quarter.split('-Q');
+  const startMonth = (parseInt(q) - 1) * 3 + 1;
+  const months = [];
+  for (let m = startMonth; m < startMonth + 3; m++) {
+    months.push(`${year}-${String(m).padStart(2, '0')}`);
+  }
+  return months.filter(m => DATA.jira.monthly[m]);
+}
+
+function normalizeEmp(name) {
+  if (!name) return '';
+  return name.replace(/@.*$/, '').toLowerCase();
+}
+
+function getFilteredJiraMonthly(key) {
+  const months = getFilteredMonths();
+  if (window.state.employees.size === 0) {
+    return months.map(m => DATA.jira.monthly[m]?.[key] || 0);
+  }
+  const selectedNorm = new Set(Array.from(window.state.employees).map(normalizeEmp));
+  return months.map(m => {
+    let sum = 0;
+    Object.entries(DATA.jira.employees || {}).forEach(([emp, data]) => {
+      if (selectedNorm.has(normalizeEmp(emp))) {
+        const mData = data.monthly?.[m];
+        if (mData) sum += mData[key] || 0;
+      }
+    });
+    return sum;
+  });
+}
+
+function getFilteredGitlabMonthly(key) {
+  const months = getFilteredMonths();
+  if (window.state.employees.size === 0) {
+    return months.map(m => DATA.gitlab.monthly[m]?.[key] || 0);
+  }
+  const selectedNorm = new Set(Array.from(window.state.employees).map(normalizeEmp));
+  return months.map(m => {
+    let sum = 0;
+    Object.entries(DATA.gitlab.employees || {}).forEach(([emp, data]) => {
+      if (selectedNorm.has(normalizeEmp(emp))) {
+        const mData = data.monthly?.[m];
+        if (mData) sum += mData[key] || 0;
+      }
+    });
+    return sum;
+  });
+}
+
+function filterData() {
+  updateAllCharts();
+  updateTables();
+  updateKPIs();
+  renderThroughputCharts();
+  renderDelta();
+  renderReviewLatency();
+}
+
+function updateKPIs() {
+  if (window.state.employees.size === 0) {
+    document.getElementById('kpiJiraTotal').textContent = DATA.jira.total_issues;
+    document.getElementById('kpiJiraResolved').textContent = DATA.jira.total_resolved + ' resolved';
+    document.getElementById('kpiGitlabTotal').textContent = DATA.gitlab.total_mrs;
+    document.getElementById('kpiGitlabMerged').textContent = DATA.gitlab.total_merged + ' merged';
+    document.getElementById('kpiBugs').textContent = DATA.jira.by_type['Bug'] || 0;
+    return;
+  }
+
+  const selectedNorm = new Set(Array.from(window.state.employees).map(normalizeEmp));
+  let jiraTotal = 0, jiraResolved = 0, gitlabTotal = 0, gitlabMerged = 0;
+
+  Object.entries(DATA.jira.employees || {}).forEach(([emp, data]) => {
+    if (selectedNorm.has(normalizeEmp(emp))) {
+      jiraTotal += data.total_created || 0;
+      jiraResolved += data.total_resolved || 0;
+    }
+  });
+  Object.entries(DATA.gitlab.employees || {}).forEach(([emp, data]) => {
+    if (selectedNorm.has(normalizeEmp(emp))) {
+      gitlabTotal += data.total_created || 0;
+      gitlabMerged += data.total_merged || 0;
+    }
+  });
+
+  document.getElementById('kpiJiraTotal').textContent = jiraTotal;
+  document.getElementById('kpiJiraResolved').textContent = jiraResolved + ' resolved';
+  document.getElementById('kpiGitlabTotal').textContent = gitlabTotal;
+  document.getElementById('kpiGitlabMerged').textContent = gitlabMerged + ' merged';
+}
+
+// ═══════════════════════════════════════
+// CHART CREATION
+// ═══════════════════════════════════════
+function createChart(id, config) {
+  if (window.state.charts[id]) window.state.charts[id].destroy();
+  const ctx = document.getElementById(id).getContext('2d');
+
+  config.options = config.options || {};
+  config.options.plugins = config.options.plugins || {};
+  config.options.plugins.zoom = {
+    zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+    pan: { enabled: true, mode: 'x' },
+  };
+  config.options.animation = { duration: 600, easing: 'easeOutQuart' };
+  config.options.interaction = { intersect: false, mode: 'index' };
+  config.options.plugins.tooltip = {
+    backgroundColor: isDark() ? 'rgba(12, 12, 18, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    titleColor: neonColor('cyan'),
+    bodyColor: textColor(),
+    borderColor: neonColor('cyan'),
+    borderWidth: 1,
+    padding: 10,
+    cornerRadius: 3,
+    titleFont: { family: "'JetBrains Mono', monospace", size: 11 },
+    bodyFont: { family: "'JetBrains Mono', monospace", size: 11 },
+  };
+
+  // Line chart styling
+  if (config.type === 'line') {
+    config.data.datasets.forEach((ds, i) => {
+      const pal = palette();
+      const color = pal[i % pal.length];
+      ds.borderColor = color;
+      ds.borderWidth = 2;
+      ds.pointRadius = 3;
+      ds.pointHoverRadius = 6;
+      ds.pointBackgroundColor = isDark() ? 'rgba(5, 5, 8, 1)' : 'rgba(255, 255, 255, 1)';
+      ds.pointBorderColor = color;
+      ds.pointBorderWidth = 2;
+      ds.tension = 0.35;
+
+      // Gradient fill
+      if (!ds.fill) {
+        ds.fill = true;
+        ds.backgroundColor = (context) => {
+          const chart = context.chart;
+          const {ctx, chartArea} = chart;
+          if (!chartArea) return color + '15';
+          const gradient = ctx.createLinearGradient(0, chartArea.bottom, 0, chartArea.top);
+          gradient.addColorStop(0, color + '00');
+          gradient.addColorStop(1, color + '30');
+          return gradient;
+        };
+      }
+    });
+  }
+
+  // Bar chart styling
+  if (config.type === 'bar') {
+    config.data.datasets.forEach((ds, i) => {
+      const pal = palette();
+      const color = pal[i % pal.length];
+      ds.backgroundColor = isDark() ? color + '40' : color + '60';
+      ds.borderColor = color;
+      ds.borderWidth = 1;
+      ds.borderRadius = 2;
+    });
+  }
+
+  // Axis styling
+  config.options.scales = config.options.scales || {};
+  if (config.options.scales.x) {
+    config.options.scales.x.grid = { color: gridColor(), drawBorder: false };
+    config.options.scales.x.ticks = { font: { size: 10 } };
+  } else {
+    config.options.scales.x = { grid: { color: gridColor() }, ticks: { font: { size: 10 } } };
+  }
+  if (config.options.scales.y) {
+    config.options.scales.y.grid = { color: gridColor(), drawBorder: false };
+    config.options.scales.y.ticks = { font: { size: 10 } };
+  } else {
+    config.options.scales.y = { grid: { color: gridColor() }, ticks: { font: { size: 10 } } };
+  }
+
+  window.state.charts[id] = new Chart(ctx, config);
+}
+
+function updateAllCharts() {
+  Chart.defaults.color = textColor();
+  Chart.defaults.borderColor = gridColor();
+
+  const months = getFilteredMonths();
+  const pal = palette();
+
+  // Jira monthly
+  createChart('jiraMonthlyChart', {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Created', data: getFilteredJiraMonthly('created') },
+        { label: 'Resolved', data: getFilteredJiraMonthly('resolved') },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  // GitLab monthly
+  createChart('gitlabMonthlyChart', {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Created', data: getFilteredGitlabMonthly('created') },
+        { label: 'Merged', data: getFilteredGitlabMonthly('merged') },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  // Bugs monthly
+  createChart('bugsMonthlyChart', {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Bugs Created', data: getFilteredJiraMonthly('bugs_created') },
+        { label: 'Bugs Resolved', data: getFilteredJiraMonthly('bugs_resolved') },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  // Cycle time
+  createChart('cycleTimeChart', {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Median Cycle Time (days)',
+        data: months.map(m => DATA.jira.monthly[m]?.cycle_time_median_days || null),
+        spanGaps: true,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  // Bar charts
+  function barChart(id, labels, data, label) {
+    createChart(id, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{ label: label, data: data }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true } }
+      }
+    });
+  }
+
+  barChart('typeChart', Object.keys(DATA.jira.by_type), Object.values(DATA.jira.by_type), 'Issues');
+  barChart('statusChart', Object.keys(DATA.jira.by_status), Object.values(DATA.jira.by_status), 'Issues');
+  barChart('projectChart', Object.keys(DATA.gitlab.by_project).slice(0, 10), Object.values(DATA.gitlab.by_project).slice(0, 10), 'MRs');
+  barChart('assigneeChart', Object.keys(DATA.jira.by_assignee).slice(0, 10), Object.values(DATA.jira.by_assignee).slice(0, 10), 'Issues');
+}
+
+// ═══════════════════════════════════════
+// THROUGHPUT BY TYPE
+// ═══════════════════════════════════════
+function renderThroughputCharts() {
+  const months = getFilteredMonths();
+  const types = Object.keys(DATA.jira.type_throughput || {}).sort();
+
+  const resolvedDatasets = types.map((t) => ({
+    label: t,
+    data: months.map(m => DATA.jira.type_throughput[t]?.monthly?.[m]?.resolved || 0),
+  }));
+
+  createChart('throughputChart', {
+    type: 'line',
+    data: { labels: months, datasets: resolvedDatasets },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  const createdDatasets = types.map((t) => ({
+    label: t,
+    data: months.map(m => DATA.jira.type_throughput[t]?.monthly?.[m]?.created || 0),
+  }));
+
+  createChart('createdByTypeChart', {
+    type: 'line',
+    data: { labels: months, datasets: createdDatasets },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+}
+
+// ═══════════════════════════════════════
+// DELTA BLOCK
+// ═══════════════════════════════════════
+function renderDelta() {
+  const jiraDelta = DATA.jira.delta || {};
+  const gitlabDelta = DATA.gitlab.delta || {};
+
+  if (!jiraDelta.current_month) {
+    document.getElementById('deltaSection').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('deltaSection').style.display = 'block';
+
+  function deltaCard(label, value, isPositiveGood = true, format = null) {
+    let num = parseFloat(value) || 0;
+    if (format === 'int') num = Math.round(num);
+    if (format === 'float1') num = num.toFixed(1);
+    const sign = num > 0 ? '+' : '';
+    const color = isPositiveGood
+      ? (num > 0 ? neonColor('green') : num < 0 ? neonColor('red') : textColor())
+      : (num < 0 ? neonColor('green') : num > 0 ? neonColor('red') : textColor());
+    return `
+      <div class="kpi-card">
+        <div class="kpi-value" style="color: ${color}">${sign}${num}</div>
+        <div class="kpi-label">${label}</div>
+      </div>
+    `;
+  }
+
+  const html = `
+    <div style="grid-column: 1 / -1; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--text-secondary); margin-bottom: 4px; letter-spacing: 1px;">
+      ${jiraDelta.current_month} vs ${jiraDelta.previous_month} (current month is partial)
+    </div>
+    ${deltaCard('Jira Created', jiraDelta.jira_created, true, 'int')}
+    ${deltaCard('Jira Resolved', jiraDelta.jira_resolved, true, 'int')}
+    ${deltaCard('Cycle Time (days)', jiraDelta.jira_cycle_time, false, 'float1')}
+    ${deltaCard('MR Created', gitlabDelta.mr_created, true, 'int')}
+    ${deltaCard('MR Merged', gitlabDelta.mr_merged, true, 'int')}
+    ${deltaCard('Commits', gitlabDelta.commits, true, 'int')}
+  `;
+
+  document.getElementById('deltaStrip').innerHTML = html;
+  // Re-trigger 3D for delta cards
+  if (window.reinit3D) window.reinit3D();
+}
+
+// ═══════════════════════════════════════
+// REVIEW LATENCY
+// ═══════════════════════════════════════
+function renderReviewLatency() {
+  const months = getFilteredMonths();
+  const rlData = DATA.gitlab.review_latency_monthly || {};
+
+  createChart('reviewLatencyChart', {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Median Hours to First Review',
+        data: months.map(m => rlData[m]?.median_hours || null),
+        spanGaps: true,
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  createChart('noReviewChart', {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: '% MRs Without Review',
+        data: months.map(m => rlData[m]?.no_review_pct || 0),
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } }, scales: { y: { beginAtZero: true, max: 100 } } }
+  });
+
+  // Stale MRs table with age classification
+  const stale = DATA.gitlab.stale_mrs || [];
+  const tbody = document.querySelector('#staleMrsTable tbody');
+  if (stale.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-secondary);">No stale MRs >48h</td></tr>';
+  } else {
+    tbody.innerHTML = stale.map(mr => {
+      const ageDays = (mr.age_hours / 24).toFixed(1);
+      const isDead = mr.age_hours > 720; // >30 days
+      const rowClass = isDead ? 'stale-dead' : 'stale-warn';
+      const statusLabel = isDead
+        ? '<span style="color: var(--neon-red); font-weight: 600;">DEAD</span>'
+        : '<span style="color: var(--neon-amber); font-weight: 600;">STALE</span>';
+      return `
+        <tr class="${rowClass}">
+          <td>${mr.project}</td>
+          <td>!${mr.iid}</td>
+          <td>${mr.author}</td>
+          <td class="num">${ageDays}</td>
+          <td class="num">${mr.age_hours.toFixed(1)}</td>
+          <td>${statusLabel}</td>
+          <td><a href="${mr.url}" target="_blank">Open</a></td>
+        </tr>
+      `;
+    }).join('');
+  }
+}
+
+// ═══════════════════════════════════════
+// TABLES
+// ═══════════════════════════════════════
+function updateTables() {
+  const selectedNorm = new Set(Array.from(window.state.employees).map(normalizeEmp));
+
+  const reporters = window.state.employees.size
+    ? Object.fromEntries(Object.entries(DATA.jira.by_reporter).filter(([k]) => selectedNorm.has(normalizeEmp(k))))
+    : DATA.jira.by_reporter;
+  const authors = window.state.employees.size
+    ? Object.fromEntries(Object.entries(DATA.gitlab.by_author).filter(([k]) => selectedNorm.has(normalizeEmp(k))))
+    : DATA.gitlab.by_author;
+
+  document.querySelector('#reportersTable tbody').innerHTML =
+    Object.entries(reporters).map(([k, v]) => `<tr><td>${k || '(empty)'}</td><td class="num">${v}</td></tr>`).join('');
+  document.querySelector('#authorsTable tbody').innerHTML =
+    Object.entries(authors).map(([k, v]) => `<tr><td>${k || '(empty)'}</td><td class="num">${v}</td></tr>`).join('');
+}
+
+// ═══════════════════════════════════════
+// INSIGHTS
+// ═══════════════════════════════════════
+function renderInsights() {
+  const grid = document.getElementById('insightsGrid');
+  const typeMap = { danger: 'danger', warning: 'warning', success: 'success', info: 'info' };
+  grid.innerHTML = DATA.insights.map(i => `
+    <div class="insight-card ${i.type}">
+      <h4>${i.title} <span class="insight-type-badge badge-${typeMap[i.type] || 'info'}">${i.type}</span></h4>
+      <p>${i.text}</p>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════
+// TABLE SORTING
+// ═══════════════════════════════════════
+document.querySelectorAll('th').forEach(th => {
+  th.addEventListener('click', () => {
+    const table = th.closest('table');
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.children).filter(r => r.children.length > 1);
+    const idx = Array.from(th.parentNode.children).indexOf(th);
+    const isNum = th.classList.contains('num');
+    const currentDir = th.classList.contains('sort-asc') ? 1 : th.classList.contains('sort-desc') ? -1 : 0;
+    const dir = currentDir === 1 ? -1 : 1;
+    rows.sort((a, b) => {
+      let av = a.children[idx]?.textContent || '';
+      let bv = b.children[idx]?.textContent || '';
+      if (isNum) { av = parseFloat(av) || 0; bv = parseFloat(bv) || 0; }
+      return dir * (isNum ? av - bv : av.localeCompare(bv, 'ru'));
+    });
+    rows.forEach(r => tbody.appendChild(r));
+    table.querySelectorAll('th').forEach(t => t.classList.remove('sort-asc', 'sort-desc'));
+    th.classList.add(dir === 1 ? 'sort-asc' : 'sort-desc');
+  });
+});
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+populateEmployeeDropdown();
+populateQuarterSelect();
+updateAllCharts();
+updateTables();
+updateKPIs();
+renderThroughputCharts();
+renderDelta();
+renderReviewLatency();
+renderInsights();
+init3DCards();
+addCornerBrackets();
+initMouseGlow();
+</script>
+</body>
+</html>
