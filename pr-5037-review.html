@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Review — block/buzz #5037</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cyan: #00e5ff;
+  --magenta: #ff2d92;
+  --green: #00ff9d;
+  --amber: #ffb000;
+  --red: #ff4757;
+}
+[data-theme="dark"] {
+  --bg: #050508;
+  --bg-card: #0c0c14;
+  --bg-code: #08080f;
+  --text: #d8dde6;
+  --text-dim: #8a93a5;
+  --text-bright: #f2f5fa;
+  --border: #1e2433;
+  --grid-line: rgba(0, 229, 255, 0.045);
+}
+[data-theme="light"] {
+  --bg: #eef0f3;
+  --bg-card: #ffffff;
+  --bg-code: #f4f5f7;
+  --text: #2b3038;
+  --text-dim: #5d6572;
+  --text-bright: #11141a;
+  --border: #c9ced8;
+  --grid-line: rgba(0, 120, 140, 0.06);
+  --cyan: #008ba3;
+  --magenta: #c2185b;
+  --green: #00794d;
+  --amber: #9a6a00;
+  --red: #c62828;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.65;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  transition: background-color .25s, color .25s;
+}
+.container { max-width: 960px; margin: 0 auto; padding: 0 24px 80px; }
+
+/* ── Header ─────────────────────────────── */
+header {
+  position: relative;
+  padding: 48px 0 32px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+}
+header::before {
+  content: "";
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--cyan), var(--magenta), var(--green));
+}
+.header-meta {
+  color: var(--text-dim);
+  font-size: 12px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.header-meta .id { color: var(--cyan); }
+h1 {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text-bright);
+  line-height: 1.35;
+  margin-bottom: 18px;
+}
+h1 .bracket { color: var(--magenta); }
+.pr-link { color: var(--cyan); text-decoration: none; border-bottom: 1px dashed var(--cyan); }
+.pr-link:hover { opacity: .8; }
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+.meta-item { font-size: 12px; }
+.meta-item .k { color: var(--text-dim); text-transform: uppercase; letter-spacing: .1em; font-size: 10px; }
+.meta-item .v { color: var(--text-bright); font-weight: 500; margin-top: 2px; word-break: break-all; }
+
+#theme-toggle {
+  position: absolute; top: 24px; right: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+#theme-toggle:hover { border-color: var(--cyan); }
+
+/* ── Verdict banner ─────────────────────── */
+.verdict {
+  position: relative;
+  border: 1px solid var(--red);
+  background: color-mix(in srgb, var(--red) 7%, var(--bg-card));
+  padding: 22px 26px;
+  margin-bottom: 44px;
+}
+.verdict::before, .verdict::after {
+  content: ""; position: absolute; width: 14px; height: 14px;
+  border: 2px solid var(--red);
+}
+.verdict::before { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+.verdict::after { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+.verdict .label {
+  color: var(--red);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.verdict p { color: var(--text); font-size: 13.5px; }
+.verdict strong { color: var(--text-bright); }
+
+/* ── Sections ───────────────────────────── */
+section { margin-bottom: 44px; }
+.section-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-bright);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-title .sid { color: var(--magenta); font-weight: 800; }
+.section-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* ── Finding cards ──────────────────────── */
+.finding {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--sev);
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  transition: transform .18s, border-color .18s;
+}
+.finding:hover { transform: translateX(4px); border-color: var(--sev); }
+.finding::before {
+  content: "◢";
+  position: absolute; top: 8px; right: 12px;
+  color: var(--sev); font-size: 11px; opacity: .8;
+}
+.finding.critical { --sev: var(--red); }
+.finding.warning  { --sev: var(--amber); }
+.finding.suggest  { --sev: var(--cyan); }
+.finding.good     { --sev: var(--green); }
+.finding .sev-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--sev);
+  border: 1px solid var(--sev);
+  padding: 2px 8px;
+  margin-bottom: 10px;
+}
+.finding h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-bright);
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+.finding p { font-size: 13px; margin-bottom: 10px; }
+.finding p:last-child { margin-bottom: 0; }
+.finding ul { margin: 8px 0 10px 20px; font-size: 13px; }
+.finding li { margin-bottom: 6px; }
+.finding strong { color: var(--text-bright); }
+.finding .loc {
+  display: inline-block;
+  font-size: 11.5px;
+  color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 8%, transparent);
+  padding: 1px 7px;
+  margin-bottom: 10px;
+}
+code {
+  font-family: inherit;
+  font-size: .92em;
+  background: color-mix(in srgb, var(--cyan) 9%, transparent);
+  color: var(--text-bright);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+/* ── Diff blocks ────────────────────────── */
+.diff {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  padding: 14px 18px;
+  margin: 12px 0;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre;
+}
+.diff .del { color: var(--red); }
+.diff .add { color: var(--green); }
+.diff .ctx { color: var(--text-dim); }
+.diff .hunk { color: var(--magenta); }
+
+/* ── TL;DR strip ────────────────────────── */
+.tldr {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin-bottom: 44px;
+}
+.tldr .cell {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--c, var(--cyan));
+  padding: 14px 16px;
+  text-align: center;
+}
+.tldr .num { font-size: 26px; font-weight: 800; color: var(--c, var(--cyan)); }
+.tldr .cap { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); margin-top: 4px; }
+
+footer {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media print {
+  body { background: #fff; color: #222; background-image: none; }
+  #theme-toggle { display: none; }
+  .finding, .verdict, .tldr .cell { border-color: #bbb; break-inside: avoid; }
+  .diff { border: 1px solid #bbb; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <button id="theme-toggle" onclick="toggleTheme()">◧ theme</button>
+  <div class="header-meta"><span class="id">[CODE-REVIEW]</span> · github.com/block/buzz · pull request</div>
+  <h1><span class="bracket">◢</span> Review: <a class="pr-link" href="https://github.com/block/buzz/pull/5037">block/buzz #5037</a><br>
+  fix(desktop): surface invite creation errors separately from clipboard failures</h1>
+  <div class="meta-grid">
+    <div class="meta-item"><div class="k">Author</div><div class="v">iroiro147</div></div>
+    <div class="meta-item"><div class="k">Head commit</div><div class="v">e21f8d4</div></div>
+    <div class="meta-item"><div class="k">Base</div><div class="v">main @ 96ae141</div></div>
+    <div class="meta-item"><div class="k">Scope</div><div class="v">2 files · +138 / −2</div></div>
+    <div class="meta-item"><div class="k">Supersedes</div><div class="v">#3691 (rebased)</div></div>
+    <div class="meta-item"><div class="k">Review date</div><div class="v">2026-08-06</div></div>
+  </div>
+</header>
+
+<div class="tldr">
+  <div class="cell" style="--c: var(--red)"><div class="num">2</div><div class="cap">Critical</div></div>
+  <div class="cell" style="--c: var(--amber)"><div class="num">2</div><div class="cap">Warnings</div></div>
+  <div class="cell" style="--c: var(--cyan)"><div class="num">1</div><div class="cap">Suggestion</div></div>
+  <div class="cell" style="--c: var(--green)"><div class="num">4</div><div class="cap">Looks good</div></div>
+</div>
+
+<div class="verdict">
+  <div class="label">▸ Verdict: Request changes</div>
+  <p>The rebase silently changed what this PR does. The author states <strong>"No behavior change versus the original PR"</strong> — true relative to #3691, but <strong>false relative to current <code>main</code></strong>, and the difference is a regression: every "Copy link" click now mints a duplicate invite and the clipboard receives a link the user never sees.</p>
+</div>
+
+<section>
+  <div class="section-title"><span class="sid">[01]</span> Critical</div>
+
+  <div class="finding critical">
+    <div class="sev-tag">Critical · C1</div>
+    <h3><code>handleCopy</code> now mints a duplicate invite on every click — a rebase artifact, not the PR's intent</h3>
+    <span class="loc">InviteLinkSection.tsx · handleCopy, lines 140–161</span>
+    <p>On current <code>main</code>, invite minting lives in <code>generateInviteLink</code> (runs on mount and on settings change), which stores the result in <code>inviteUrl</code> state and has its own error toast + Retry path. <code>handleCopy</code> on <code>main</code> does exactly one thing: <code>writeTextToClipboard(inviteUrl)</code>.</p>
+    <p>Upstream added this generate-on-open flow <strong>with an in-flight request cache</strong> (<code>inviteRequests</code> map, lines 63–65, 102–106) specifically so React StrictMode replays don't create duplicate durable invites. The conflict resolution in this PR re-inserted <code>mintInvite({ ttlSecs, maxUses })</code> into <code>handleCopy</code> (line 145) — the exact anti-pattern upstream refactored away:</p>
+    <ul>
+      <li>Every "Copy link" click burns a <strong>new</strong> invite on the relay, bypassing the <code>inviteRequests</code> dedup cache entirely.</li>
+      <li>With <code>maxUses</code> set (e.g. "1 use"), each copy click spends a fresh use-budget on an invite nobody will ever see.</li>
+    </ul>
+    <div class="diff"><span class="hunk">@@ handleCopy — main vs this PR @@</span>
+<span class="ctx">  setCopyStatus("copying");</span>
+<span class="del">- try {</span>
+<span class="del">-   await writeTextToClipboard(inviteUrl);   // copies the ALREADY minted link</span>
+<span class="add">+ let invite;</span>
+<span class="add">+ try {</span>
+<span class="add">+   invite = await mintInvite({ ttlSecs, maxUses });  // mints a SECOND invite</span>
+<span class="add">+ } catch (error) { /* ... */ }</span>
+<span class="add">+ try {</span>
+<span class="add">+   await writeTextToClipboard(invite.url);  // copies the NEW, invisible link</span></div>
+  </div>
+
+  <div class="finding critical">
+    <div class="sev-tag">Critical · C2</div>
+    <h3>The copied link is not the displayed link</h3>
+    <span class="loc">InviteLinkSection.tsx · line 154 vs line 177</span>
+    <p>The input field renders <code>inviteUrl</code> (minted when the dialog opened). The clipboard now receives <code>invite.url</code> from the <em>second</em>, ad-hoc mint. Since <code>relay_invites</code> stores only <code>token_hash</code>, neither invite is recoverable or inspectable after the fact — <strong>the user shares a link they have never seen and cannot retrieve</strong>.</p>
+    <p>Click Copy twice → two different links pass through the clipboard while the UI keeps showing the first one. This directly contradicts the PR's own stated concern about unrecoverable invites.</p>
+  </div>
+</section>
+
+<section>
+  <div class="section-title"><span class="sid">[02]</span> Warnings</div>
+
+  <div class="finding warning">
+    <div class="sev-tag">Warning · W1</div>
+    <h3>The problem statement is stale relative to <code>main</code></h3>
+    <p>The PR says mint failures are misreported as clipboard failures. On <code>main</code> that misattribution no longer exists: <code>generateInviteLink</code> reports creation failures ("Couldn't create an invite link." + Retry button), and <code>handleCopy</code>'s only failure mode <em>is</em> the clipboard, so its message is already accurate.</p>
+    <p>The one genuine residual gap: <code>generateInviteLink</code>'s <code>catch</code> (lines 117–125) <strong>swallows the relay's <code>error.message</code></strong>. Surfacing it there is a ~3-line change that achieves this PR's actual goal without touching <code>handleCopy</code> at all.</p>
+  </div>
+
+  <div class="finding warning">
+    <div class="sev-tag">Warning · W2</div>
+    <h3>The tests test a re-implementation, not the code</h3>
+    <span class="loc">inviteLinkErrorSeparation.test.mjs · createInviteCopyState()</span>
+    <p>The test file hand-copies the logic into a mock (<code>createInviteCopyState()</code>) and asserts against the mock. The mock already diverges from the component (no <code>inviteUrl</code>/<code>isGenerating</code> guard, injected dependencies) and structurally <strong>cannot catch findings C1–C2</strong> — it enshrines mint-on-copy as correct.</p>
+    <p>"4393/4393 pass" would hold even with the regression in place. The right shape: render <code>InviteLinkSection</code>, mock the <code>@/shared/api/invites</code> module, assert the <code>mintInvite</code> call count and that the clipboard payload equals the displayed URL.</p>
+  </div>
+</section>
+
+<section>
+  <div class="section-title"><span class="sid">[03]</span> Suggestion</div>
+
+  <div class="finding suggest">
+    <div class="sev-tag">Suggestion · S1</div>
+    <h3>If mint-on-copy is genuinely desired, make it explicit</h3>
+    <p>A fresh invite per share is a defensible design — but then drop the generate-on-open flow (or render the last-minted URL in the input), and correct the PR description: "no behavior change" is currently misleading reviewers who compare against <code>main</code>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="section-title"><span class="sid">[04]</span> Looks good</div>
+
+  <div class="finding good">
+    <div class="sev-tag">Approved patterns</div>
+    <ul>
+      <li><code>error instanceof Error ? error.message : "unknown error"</code> — honest propagation of the relay's error text with a non-Error fallback.</li>
+      <li>Distinct, truthful clipboard-failure message ("Invite created, but copying…") — materially better UX than a generic retry toast.</li>
+      <li>Clean <code>copyStatus</code> transitions on all paths, no stuck "copying" state.</li>
+      <li>Thorough PR description with a test plan — the bar every contributor should meet. The issue is below the description, in the rebase.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="section-title"><span class="sid">[05]</span> The takeaway</div>
+  <div class="finding suggest" style="--sev: var(--magenta)">
+    <div class="sev-tag">Why this review matters</div>
+    <h3>"Rebased, no behavior change" is a claim — verify it against <code>main</code>, not against the original PR</h3>
+    <p>This PR is a textbook case: merge-conflict resolution during a rebase quietly re-introduced the exact anti-pattern that upstream had refactored away between the original PR and the rebase. The author compared against their own old branch; the review compared against current <code>main</code> — and the diff between those two baselines is where the regression lived. The test suite couldn't help: it asserts against a hand-written copy of the logic, so it passes with the bug in place.</p>
+  </div>
+</section>
+
+<footer>
+  <span>◢ Reviewed by <a class="pr-link" href="https://x.com/alex_erygin">@alex_erygin</a> · AI-assisted code review (Hermes Agent)</span>
+  <span>block/buzz #5037 · head e21f8d4 · 2026-08-06</span>
+</footer>
+
+</div>
+<script>
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  try { localStorage.setItem('cr-theme', next); } catch (e) {}
+}
+try {
+  const saved = localStorage.getItem('cr-theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+} catch (e) {}
+</script>
+</body>
+</html>
